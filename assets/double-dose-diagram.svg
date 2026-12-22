@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1120 340" width="1120" height="340" role="img" aria-labelledby="dd-diagram-title dd-diagram-desc">
+  <title id="dd-diagram-title">How PostgreSQL blocks a double dose</title>
+  <desc id="dd-diagram-desc">Two caregivers submit Metformin 20:00 Given at the same instant. PostgreSQL evaluates the partial unique index one_live_record_per_scheduled_dose. One insert succeeds with 201 Created, and the second returns 409 Conflict and is recorded as DOSE_BLOCKED in the append-only history.</desc>
+  <style>
+    .sans { font-family: 'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; }
+    .mono { font-family: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+    .sheet { fill: #FFFFFF; stroke: #D9D5CC; stroke-width: 1.25; }
+    .wire { fill: none; stroke: #8D897E; stroke-width: 1.6; stroke-dasharray: 4 5; animation: flow 1.5s linear infinite; }
+    @keyframes flow { to { stroke-dashoffset: -18; } }
+    @media (prefers-reduced-motion: reduce) {
+      .wire { animation: none; }
+    }
+  </style>
+
+  <rect x="1" y="1" width="1118" height="338" rx="18" fill="#FBFBF9" stroke="#DDD9D0" stroke-width="1.5"/>
+  <path d="M22 36V22H36 M1084 22H1098V36 M1098 304V318H1084 M36 318H22V304" fill="none" stroke="#B7B2A7" stroke-width="1.25"/>
+
+  <g class="mono" font-size="11" font-weight="500" fill="#5E6269" letter-spacing="1.8">
+    <text x="48" y="52">SAME DOSE, SAME INSTANT</text>
+    <text x="408" y="52">POSTGRESQL DECIDES</text>
+    <text x="794" y="52">HTTP ANSWER &amp; AUDIT</text>
+  </g>
+  <line x1="48" y1="66" x2="1072" y2="66" stroke="#E7E4DC" stroke-width="1"/>
+
+  <!-- Wires -->
+  <path d="M332 132 C374 132 368 172 406 172" class="wire"/>
+  <path d="M332 238 C374 238 368 198 406 198" class="wire"/>
+  <path d="M716 172 C758 172 752 132 792 132" class="wire"/>
+  <path d="M716 198 C758 198 752 238 792 238" class="wire"/>
+  <polygon points="406,172 398,167 398,177" fill="#8D897E"/>
+  <polygon points="406,198 398,193 398,203" fill="#8D897E"/>
+  <polygon points="792,132 784,127 784,137" fill="#8D897E"/>
+  <polygon points="792,238 784,233 784,243" fill="#8D897E"/>
+
+  <!-- Requests -->
+  <rect x="48" y="94" width="284" height="76" rx="12" class="sheet"/>
+  <text x="68" y="124" class="sans" font-size="15.5" font-weight="600" fill="#111214">Request 1 · Caregiver A</text>
+  <text x="68" y="148" class="mono" font-size="12.5" fill="#42454A">Metformin, 20:00, GIVEN</text>
+
+  <rect x="48" y="200" width="284" height="76" rx="12" class="sheet"/>
+  <text x="68" y="230" class="sans" font-size="15.5" font-weight="600" fill="#111214">Request 2 · Caregiver B</text>
+  <text x="68" y="254" class="mono" font-size="12.5" fill="#42454A">Metformin, 20:00, GIVEN</text>
+
+  <!-- Database index gate -->
+  <rect x="408" y="110" width="308" height="150" rx="14" fill="#111214"/>
+  <text x="562" y="146" class="sans" font-size="18" font-weight="600" fill="#F8F7F4" text-anchor="middle">Partial unique index</text>
+  <text x="562" y="174" class="mono" font-size="12" fill="#D5D2CA" text-anchor="middle">ON dose_record (order_id, due_at)</text>
+  <text x="562" y="196" class="mono" font-size="12" fill="#9E9B92" text-anchor="middle">WHERE voided_at IS NULL</text>
+  <text x="562" y="216" class="mono" font-size="12" fill="#9E9B92" text-anchor="middle">AND due_at IS NOT NULL</text>
+  <text x="562" y="242" class="sans" font-size="12.5" fill="#86EFAC" text-anchor="middle">Only one live row can exist</text>
+
+  <!-- Responses -->
+  <rect x="794" y="94" width="278" height="76" rx="12" fill="#FFFFFF" stroke="#146C43" stroke-width="1.5"/>
+  <rect x="812" y="108" width="96" height="22" rx="5" fill="#ECF7F1"/>
+  <text x="860" y="123" class="mono" font-size="11.5" font-weight="600" fill="#146C43" text-anchor="middle">201 CREATED</text>
+  <text x="812" y="152" class="sans" font-size="13.5" fill="#111214">Saved + logged as DOSE_GIVEN</text>
+
+  <rect x="794" y="200" width="278" height="76" rx="12" fill="#FFFFFF" stroke="#B42318" stroke-width="1.5"/>
+  <rect x="812" y="214" width="102" height="22" rx="5" fill="#FEF3F2"/>
+  <text x="863" y="229" class="mono" font-size="11.5" font-weight="600" fill="#B42318" text-anchor="middle">409 CONFLICT</text>
+  <text x="812" y="258" class="sans" font-size="13.5" fill="#111214">Blocked + logged as DOSE_BLOCKED</text>
+
+  <text x="48" y="312" class="mono" font-size="11" fill="#5E6269">V1__core.sql · DoseService.java</text>
+  <text x="1072" y="312" class="mono" font-size="11" fill="#5E6269" text-anchor="end">In CI race test: 20 threads → 1 saved, 19 blocked</text>
+</svg>
