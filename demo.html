@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Demo — MedPass</title>
+  <meta name="description" content="Interactive browser simulations of MedPass's double-dose race guard, day chart time windows, offline note checker, and role-based access.">
+  <meta name="theme-color" content="#F6F4EF" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#161513" media="(prefers-color-scheme: dark)">
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
+  <link rel="stylesheet" href="./styles/fonts.css">
+  <link rel="stylesheet" href="./styles/site.css">
+  <link rel="stylesheet" href="./styles/demo.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link visually-hidden">Skip to main content</a>
+
+  <div class="page">
+    <header class="top">
+      <a class="wordmark" href="./" translate="no">MedPass</a>
+      <a class="source" href="https://github.com/hasanhimel/medpass" target="_blank" rel="noopener noreferrer">
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M8 0C3.58 0 0 3.58 0 8a8 8 0 0 0 5.47 7.59c.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.65 7.65 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8 8 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/>
+        </svg>
+        <span>GitHub</span>
+      </a>
+    </header>
+
+    <main class="editorial editorial--wide" id="main-content">
+      <h1>Demo</h1>
+      <p class="lead">
+        Browser simulations of MedPass’s Java and PostgreSQL rules with made-up data. No live server.
+      </p>
+
+      <div class="demo-tabs" id="demo-tablist" role="tablist" focusgroup="tablist nomemory" aria-label="MedPass simulations">
+        <button type="button" role="tab" id="tab-race" class="demo-tab" aria-selected="true" tabindex="0" focusgroupstart data-panel="panel-race">Race</button>
+        <button type="button" role="tab" id="tab-chart" class="demo-tab" aria-selected="false" tabindex="-1" data-panel="panel-chart">Day Chart</button>
+        <button type="button" role="tab" id="tab-notes" class="demo-tab" aria-selected="false" tabindex="-1" data-panel="panel-notes">Notes</button>
+        <button type="button" role="tab" id="tab-access" class="demo-tab" aria-selected="false" tabindex="-1" data-panel="panel-access">Access</button>
+      </div>
+
+      <div class="demo-panels">
+        <!-- 1. 20-Request Race -->
+        <div role="tabpanel" id="panel-race" class="demo-panel" aria-labelledby="tab-race">
+          <div class="demo-panel-inner">
+            <div class="demo-intro">
+              <p>Twenty concurrent requests record the same dose at once. PostgreSQL accepts one and blocks nineteen.</p>
+              <div class="demo-actions">
+                <div class="s-seg" role="group" aria-label="Order type">
+                  <button type="button" id="race-scheduled" aria-pressed="true">Scheduled</button>
+                  <button type="button" id="race-prn" aria-pressed="false">As-Needed</button>
+                </div>
+                <button type="button" class="s-btn s-btn--solid" id="race-fire">Fire 20 Requests</button>
+                <button type="button" class="s-btn" id="race-reset">Reset</button>
+              </div>
+            </div>
+
+            <div class="sheet">
+              <div class="demo-intro">
+                <span class="slot-meta" id="race-guard">Partial unique index on (order_id, due_at)</span>
+                <div class="demo-actions tabular">
+                  <span class="tag tag--ok" id="race-ok">201 Created: 0</span>
+                  <span class="tag tag--err" id="race-err">409 Conflict: 0</span>
+                </div>
+              </div>
+              <div class="race-grid" id="race-grid" aria-label="Twenty simulated HTTP requests"></div>
+              <pre class="console" id="race-console" aria-live="polite"></pre>
+            </div>
+          </div>
+        </div>
+
+        <!-- 2. Day Chart -->
+        <div role="tabpanel" id="panel-chart" class="demo-panel" aria-labelledby="tab-chart" hidden="until-found">
+          <div class="demo-panel-inner">
+            <div class="demo-intro">
+              <p>Scrub the <span translate="no">Asia/Dhaka</span> clock for <span translate="no">Rahim Uddin</span>. Doses open 60m early and turn missed 60m late.</p>
+              <button type="button" class="s-btn" id="chart-reset">Reset</button>
+            </div>
+
+            <div class="sheet">
+              <div class="clock-head">
+                <span class="clock-val tabular" id="chart-time">20:10</span>
+                <span class="slot-meta"><span translate="no">Asia/Dhaka</span> · 60m early · 60m late</span>
+              </div>
+
+              <div class="slider-wrap">
+                <label for="chart-slider">Simulated time of day</label>
+                <input id="chart-slider" name="clock" type="range" min="360" max="1435" step="1" value="1210" autocomplete="off">
+              </div>
+
+              <div class="presets" role="group" aria-label="Time boundary presets">
+                <button type="button" class="preset" data-time="08:05">08:05</button>
+                <button type="button" class="preset" data-time="13:59">13:59 (PRN early)</button>
+                <button type="button" class="preset" data-time="14:00">14:00 (PRN open)</button>
+                <button type="button" class="preset" data-time="18:59">18:59 (20:00 early)</button>
+                <button type="button" class="preset" data-time="19:00">19:00 (20:00 open)</button>
+                <button type="button" class="preset" data-time="20:10">20:10 (4 states)</button>
+                <button type="button" class="preset" data-time="21:05">21:05 (missed)</button>
+              </div>
+
+              <div class="note-bar" id="chart-msg" role="status" aria-live="polite"></div>
+
+              <div class="slot-list" id="chart-slots"></div>
+
+              <div class="demo-intro">
+                <div>
+                  <strong>Paracetamol 500&nbsp;mg</strong> <span class="slot-meta">(as-needed, 6h gap)</span>
+                  <div class="slot-meta" id="prn-meta">Last given 08:00 · Allowed from 14:00</div>
+                </div>
+                <button type="button" class="s-btn s-btn--solid" id="prn-give">Give Paracetamol</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 3. Note Check -->
+        <div role="tabpanel" id="panel-notes" class="demo-panel" aria-labelledby="tab-notes" hidden="until-found">
+          <div class="demo-panel-inner">
+            <div class="demo-intro">
+              <p>Offline rules from <code translate="no">RuleNoteReader</code> and <code translate="no">NoteChecker</code>. Nothing changes until Nurse <span translate="no">nadia</span> approves.</p>
+              <button type="button" class="s-btn" id="note-reset">Reset</button>
+            </div>
+
+            <div class="sheet">
+              <div class="two-col">
+                <div style="display: grid; gap: 0.75rem;">
+                  <label for="note-text"><strong>Caregiver note</strong> <span class="slot-meta">(as <span translate="no">karim</span>)</span></label>
+                  <textarea id="note-text" name="note" class="note-area" autocomplete="off" rows="3" placeholder="Example: Rahim spat out his Metformin. He also felt dizzy.…">Rahim spat out his Metformin. He also felt dizzy.</textarea>
+                  <div class="presets" role="group" aria-label="Sample notes">
+                    <button type="button" class="preset" data-note="Rahim spat out his Metformin. He also felt dizzy.">Spat out + dizzy</button>
+                    <button type="button" class="preset" data-note="He would not take his evening pill.">Ambiguous pill</button>
+                    <button type="button" class="preset" data-note="Rahim did not refuse his Metformin today.">Did not refuse</button>
+                    <button type="button" class="preset" data-note="Will give Metformin at 8pm. Order more Metformin.">Future plan</button>
+                    <button type="button" class="preset" data-note="Rahim said no to the Metformin tonight.">Held-out miss</button>
+                  </div>
+                  <div>
+                    <button type="button" class="s-btn s-btn--solid" id="note-run">Check Note</button>
+                  </div>
+                  <pre class="console" id="note-json" aria-live="polite"></pre>
+                </div>
+
+                <div style="display: grid; gap: 0.9rem;">
+                  <div class="demo-intro">
+                    <strong>Evening chart</strong>
+                    <span class="tag tag--warn tabular" id="note-pending">0 pending</span>
+                  </div>
+                  <div class="slot-list" id="note-chart"></div>
+                  <div id="note-findings" style="display: grid; gap: 0.65rem;" aria-live="polite"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4. Access & Append-Only Trigger -->
+        <div role="tabpanel" id="panel-access" class="demo-panel" aria-labelledby="tab-access" hidden="until-found">
+          <div class="demo-panel-inner">
+            <div class="demo-intro">
+              <p>Caregivers see only assigned people; nurses see everyone and hold correction and history rights.</p>
+              <div class="s-seg" role="group" aria-label="Demo user">
+                <button type="button" data-user="nadia" aria-pressed="true">nadia (Nurse)</button>
+                <button type="button" data-user="karim" aria-pressed="false">karim (Rahim)</button>
+                <button type="button" data-user="salma" aria-pressed="false">salma (Amina)</button>
+              </div>
+            </div>
+
+            <div class="sheet">
+              <div class="two-col">
+                <div class="route-list" role="group" aria-label="Simulated API routes">
+                  <button type="button" class="route-btn" data-endpoint="list-people" aria-current="true"><span>GET /api/people</span><span>Assigned / All</span></button>
+                  <button type="button" class="route-btn" data-endpoint="chart-rahim"><span>GET /api/people/1/chart</span><span>Rahim</span></button>
+                  <button type="button" class="route-btn" data-endpoint="chart-amina"><span>GET /api/people/2/chart</span><span>Amina</span></button>
+                  <button type="button" class="route-btn" data-endpoint="correct-dose"><span>POST /api/doses/1/correction</span><span>Nurse</span></button>
+                  <button type="button" class="route-btn" data-endpoint="get-findings"><span>GET /api/findings</span><span>Nurse</span></button>
+                  <button type="button" class="route-btn" data-endpoint="get-history"><span>GET /api/people/1/history</span><span>Nurse</span></button>
+                </div>
+
+                <div style="display: grid; gap: 0.75rem;">
+                  <div class="demo-intro">
+                    <span class="slot-meta" id="access-who">Response as nadia</span>
+                    <span class="tag tag--ok" id="access-status">200 OK</span>
+                  </div>
+                  <pre class="console" id="access-out" aria-live="polite"></pre>
+                  <div class="demo-intro">
+                    <span class="slot-meta">Trigger: <code translate="no">history_is_append_only</code></span>
+                    <button type="button" class="s-btn s-btn--danger" id="tamper-btn">Try DELETE FROM history</button>
+                  </div>
+                  <div class="note-bar is-err" id="tamper-msg" role="status" aria-live="polite" hidden></div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <section class="history-box" aria-label="Simulated append-only history">
+        <div class="demo-intro">
+          <strong>Append-only history</strong>
+          <span class="slot-meta tabular" id="history-count">0 entries</span>
+        </div>
+        <ol class="history-list tabular" id="history-list"></ol>
+      </section>
+    </main>
+
+    <footer class="bottom">
+      <span>© 2026 <span translate="no">MedPass</span></span>
+      <a href="./demo.html" aria-current="page">Demo</a>
+      <a href="./how-it-works.html">Guide</a>
+      <a href="./api.html">API</a>
+      <a href="./limits.html">Limits</a>
+    </footer>
+  </div>
+
+  <div id="sr-announcer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
+  <script type="module" src="./scripts/demo.js"></script>
+</body>
+</html>

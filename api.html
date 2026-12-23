@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>API — MedPass</title>
+  <meta name="description" content="MedPass HTTP Basic REST API endpoints, role permissions, and environment variables.">
+  <meta name="theme-color" content="#F6F4EF" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#161513" media="(prefers-color-scheme: dark)">
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
+  <link rel="stylesheet" href="./styles/fonts.css">
+  <link rel="stylesheet" href="./styles/site.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link visually-hidden">Skip to main content</a>
+
+  <div class="page">
+    <header class="top">
+      <a class="wordmark" href="./" translate="no">MedPass</a>
+      <a class="source" href="https://github.com/hasanhimel/medpass" target="_blank" rel="noopener noreferrer">
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M8 0C3.58 0 0 3.58 0 8a8 8 0 0 0 5.47 7.59c.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.65 7.65 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8 8 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/>
+        </svg>
+        <span>GitHub</span>
+      </a>
+    </header>
+
+    <main class="editorial" id="main-content">
+      <h1>REST API</h1>
+      <p class="lead">
+        Stateless HTTP Basic authentication with BCrypt-hashed passwords. Opening a chart logs <code translate="no">CHART_VIEWED</code>.
+      </p>
+
+      <h2>Endpoints</h2>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="MedPass REST endpoints">
+        <table class="ed-table">
+          <thead>
+            <tr>
+              <th scope="col">Request</th>
+              <th scope="col">Purpose</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row"><code translate="no">GET /api/people</code></th>
+              <td data-label="Purpose">List people you are allowed to see.</td>
+            </tr>
+            <tr>
+              <th scope="row"><code translate="no">POST /api/people</code></th>
+              <td data-label="Purpose">Add a person and assign caregivers (Nurse only).</td>
+            </tr>
+            <tr>
+              <th scope="row"><code translate="no">GET /api/people/{id}/orders</code> · <code translate="no">POST</code></th>
+              <td data-label="Purpose">List or add scheduled and as-needed medicine orders.</td>
+            </tr>
+            <tr>
+              <th scope="row"><code translate="no">GET /api/people/{id}/chart?day=YYYY-MM-DD</code></th>
+              <td data-label="Purpose">Day’s doses: upcoming, due, given, refused, held, or missed.</td>
+            </tr>
+            <tr>
+              <th scope="row"><code translate="no">POST /api/orders/{id}/doses</code></th>
+              <td data-label="Purpose">Record a dose (<code translate="no">201</code>), or <code translate="no">409</code> with reason if blocked.</td>
+            </tr>
+            <tr>
+              <th scope="row"><code translate="no">POST /api/doses/{id}/correction</code></th>
+              <td data-label="Purpose">Void a wrong record and insert a linked replacement (Nurse only).</td>
+            </tr>
+            <tr>
+              <th scope="row"><code translate="no">POST /api/people/{id}/notes</code></th>
+              <td data-label="Purpose">Save a note first, then compare extracted claims with today’s chart.</td>
+            </tr>
+            <tr>
+              <th scope="row"><code translate="no">GET /api/findings</code> · <code translate="no">POST …/approve</code> · <code translate="no">/dismiss</code></th>
+              <td data-label="Purpose">Review pending findings and approve or dismiss (Nurse only).</td>
+            </tr>
+            <tr>
+              <th scope="row"><code translate="no">GET /api/people/{id}/history</code></th>
+              <td data-label="Purpose">Read the append-only audit log, newest first (Nurse only).</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>Role permissions</h2>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Role permissions">
+        <table class="ed-table">
+          <thead>
+            <tr>
+              <th scope="col">Capability</th>
+              <th scope="col">Caregiver</th>
+              <th scope="col">Nurse</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">See and record doses, write notes</th>
+              <td data-label="Caregiver">Assigned people only</td>
+              <td data-label="Nurse">Everyone</td>
+            </tr>
+            <tr>
+              <th scope="row">Add people and medicine orders</th>
+              <td data-label="Caregiver">Not allowed (<code translate="no">403</code>)</td>
+              <td data-label="Nurse">Allowed</td>
+            </tr>
+            <tr>
+              <th scope="row">Correct a dose, decide findings, read history</th>
+              <td data-label="Caregiver">Not allowed (<code translate="no">403</code>)</td>
+              <td data-label="Nurse">Allowed</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h2>Configuration</h2>
+      <p>
+        With a hosted language model, note text leaves your server. A local model or the default offline <code translate="no">rules</code> reader avoids that.
+      </p>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="Configuration environment variables">
+        <table class="ed-table">
+          <thead>
+            <tr>
+              <th scope="col">Variable</th>
+              <th scope="col">Default</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row"><code translate="no">MEDPASS_DB_URL</code></th>
+              <td data-label="Default"><code translate="no">jdbc:postgresql://localhost:5432/medpass</code></td>
+            </tr>
+            <tr>
+              <th scope="row"><code translate="no">MEDPASS_DB_USER</code>, <code translate="no">MEDPASS_DB_PASSWORD</code></th>
+              <td data-label="Default"><code translate="no">medpass</code></td>
+            </tr>
+            <tr>
+              <th scope="row"><code translate="no">MEDPASS_ZONE</code></th>
+              <td data-label="Default"><code translate="no">Asia/Dhaka</code></td>
+            </tr>
+            <tr>
+              <th scope="row"><code translate="no">MEDPASS_NOTE_READER</code></th>
+              <td data-label="Default"><code translate="no">rules</code> (<code translate="no">rules</code> or <code translate="no">llm</code>)</td>
+            </tr>
+            <tr>
+              <th scope="row"><code translate="no">MEDPASS_LLM_URL</code></th>
+              <td data-label="Default"><code translate="no">http://localhost:11434/v1</code></td>
+            </tr>
+            <tr>
+              <th scope="row"><code translate="no">MEDPASS_LLM_MODEL</code>, <code translate="no">MEDPASS_LLM_KEY</code></th>
+              <td data-label="Default">empty</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </main>
+
+    <footer class="bottom">
+      <span>© 2026 <span translate="no">MedPass</span></span>
+      <a href="./demo.html">Demo</a>
+      <a href="./how-it-works.html">Guide</a>
+      <a href="./api.html" aria-current="page">API</a>
+      <a href="./limits.html">Limits</a>
+    </footer>
+  </div>
+</body>
+</html>

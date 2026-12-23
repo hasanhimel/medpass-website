@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>How it works — MedPass</title>
+  <meta name="description" content="How MedPass blocks double doses in PostgreSQL, verifies caregiver notes offline, and tests against real PostgreSQL.">
+  <meta name="theme-color" content="#F6F4EF" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#161513" media="(prefers-color-scheme: dark)">
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
+  <link rel="stylesheet" href="./styles/fonts.css">
+  <link rel="stylesheet" href="./styles/site.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link visually-hidden">Skip to main content</a>
+
+  <div class="page">
+    <header class="top">
+      <a class="wordmark" href="./" translate="no">MedPass</a>
+      <a class="source" href="https://github.com/hasanhimel/medpass" target="_blank" rel="noopener noreferrer">
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M8 0C3.58 0 0 3.58 0 8a8 8 0 0 0 5.47 7.59c.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.65 7.65 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8 8 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/>
+        </svg>
+        <span>GitHub</span>
+      </a>
+    </header>
+
+    <main class="editorial" id="main-content">
+      <h1>How it works</h1>
+      <p class="lead">
+        The database guards safety, plain Java verifies every quote, and a nurse decides before any record changes.
+      </p>
+
+      <h2>Blocking double doses in PostgreSQL</h2>
+      <p>
+        Checking “does a record exist?” in application code is racy: two concurrent requests can both read “no”. Scheduled orders rely on one partial unique index in <a href="https://github.com/hasanhimel/medpass/blob/main/src/main/resources/db/migration/V1__core.sql" target="_blank" rel="noopener noreferrer" translate="no">V1__core.sql</a>:
+      </p>
+      <pre><code translate="no">CREATE UNIQUE INDEX one_live_record_per_scheduled_dose
+    ON dose_record (order_id, due_at)
+    WHERE voided_at IS NULL AND due_at IS NOT NULL;</code></pre>
+      <p>
+        As-needed medicine has no due time for an index to protect. Requests for the same order take turns with <code translate="no">SELECT … FOR UPDATE</code> and enforce a minimum gap in hours.
+      </p>
+
+      <h2>Keeping blocked attempts in history</h2>
+      <p>
+        In <a href="https://github.com/hasanhimel/medpass/blob/main/src/main/java/io/github/hasanhimel/medpass/doses/DoseService.java" target="_blank" rel="noopener noreferrer" translate="no">DoseService.java</a>, a blocked dose returns a sealed <code translate="no">DoseResult.Blocked</code> value instead of throwing an exception, so Spring commits the <code translate="no">DOSE_BLOCKED</code> row and answers <code translate="no">409&nbsp;Conflict</code>.
+      </p>
+      <p>
+        A wrong record is never edited or deleted. A nurse voids it with a reason and writes a linked replacement (<code translate="no">replaces_id</code>). A trigger on <code translate="no">history</code> rejects <code translate="no">UPDATE</code>, <code translate="no">DELETE</code>, and <code translate="no">TRUNCATE</code>.
+      </p>
+
+      <h2>Comparing caregiver notes with the chart</h2>
+      <p>
+        <code translate="no">NoteService.add()</code> saves the note first in its own transaction, then extracts claims offline with word rules (an optional OpenAI-compatible reader also exists, untested against a live model). Plain Java in <a href="https://github.com/hasanhimel/medpass/blob/main/src/main/java/io/github/hasanhimel/medpass/notes/NoteChecker.java" target="_blank" rel="noopener noreferrer" translate="no">NoteChecker.java</a> accepts a claim only when its evidence is an exact quote from the note.
+      </p>
+      <p>
+        Fifty made-up notes were hand-labelled before the rules were written. Thirty guided development; twenty were kept aside and never used to tune the rules afterwards:
+      </p>
+      <div class="bench-list tabular">
+        <div class="bench-row">
+          <div class="bench-head">
+            <span>30 development notes</span>
+            <strong>30 of 30 (100%)</strong>
+          </div>
+          <div class="bench-track" role="img" aria-label="30 of 30 development notes read fully correctly">
+            <div class="bench-fill" style="width: 100%;"></div>
+          </div>
+        </div>
+        <div class="bench-row">
+          <div class="bench-head">
+            <span><strong>20 held-out notes (honest score)</strong></span>
+            <strong>16 of 20 (80%)</strong>
+          </div>
+          <div class="bench-track" role="img" aria-label="16 of 20 held-out notes read fully correctly">
+            <div class="bench-fill bench-fill--honest" style="width: 80%;"></div>
+          </div>
+        </div>
+      </div>
+      <p>
+        The rules miss phrasings such as <em>“said no to”</em> and were intentionally left unchanged. Because one author wrote this small synthetic set, real clinical notes would be harder.
+      </p>
+
+      <h2>Twenty-two tests on real PostgreSQL</h2>
+      <p>
+        Every push in <a href="https://github.com/hasanhimel/medpass/actions/workflows/ci.yml" target="_blank" rel="noopener noreferrer">GitHub Actions</a> runs <code translate="no">./mvnw -B verify</code> against PostgreSQL in Docker, then boots the JAR with the <code translate="no">demo</code> profile and asserts <code translate="no">1&nbsp;201&nbsp;Created</code> and <code translate="no">19&nbsp;409&nbsp;Conflict</code> from <a href="https://github.com/hasanhimel/medpass/blob/main/scripts/demo.sh" target="_blank" rel="noopener noreferrer" translate="no">scripts/demo.sh</a>.
+      </p>
+
+      <h2>Run locally</h2>
+      <p>
+        Requires <span translate="no">Java&nbsp;21</span> and Docker (Docker runs PostgreSQL only). Never use the <code translate="no">demo</code> profile on a real server.
+      </p>
+      <pre><code translate="no">git clone https://github.com/hasanhimel/medpass.git &amp;&amp; cd medpass
+docker compose up -d --wait
+./mvnw spring-boot:run -Dspring-boot.run.profiles=demo</code></pre>
+      <p>In a second terminal:</p>
+      <pre><code translate="no">./scripts/demo.sh
+./mvnw verify</code></pre>
+    </main>
+
+    <footer class="bottom">
+      <span>© 2026 <span translate="no">MedPass</span></span>
+      <a href="./demo.html">Demo</a>
+      <a href="./how-it-works.html" aria-current="page">Guide</a>
+      <a href="./api.html">API</a>
+      <a href="./limits.html">Limits</a>
+    </footer>
+  </div>
+</body>
+</html>

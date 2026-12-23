@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Limits — MedPass</title>
+  <meta name="description" content="Known limits and portfolio disclaimer for MedPass.">
+  <meta name="theme-color" content="#F6F4EF" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#161513" media="(prefers-color-scheme: dark)">
+  <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
+  <link rel="stylesheet" href="./styles/fonts.css">
+  <link rel="stylesheet" href="./styles/site.css">
+</head>
+<body>
+  <a href="#main-content" class="skip-link visually-hidden">Skip to main content</a>
+
+  <div class="page">
+    <header class="top">
+      <a class="wordmark" href="./" translate="no">MedPass</a>
+      <a class="source" href="https://github.com/hasanhimel/medpass" target="_blank" rel="noopener noreferrer">
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M8 0C3.58 0 0 3.58 0 8a8 8 0 0 0 5.47 7.59c.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.65 7.65 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8 8 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/>
+        </svg>
+        <span>GitHub</span>
+      </a>
+    </header>
+
+    <main class="editorial" id="main-content">
+      <h1>Limits</h1>
+      <p class="lead">
+        Portfolio project with made-up data. MedPass is not a medical device and must not be used for real patient care.
+      </p>
+
+      <h2>Known boundaries</h2>
+      <ul>
+        <li><strong>Optional language-model reader untested live.</strong> <code translate="no">MEDPASS_NOTE_READER=llm</code> is tested against a stand-in mock server only, so there is no accuracy figure for it. Offline word rules are the default.</li>
+        <li><strong>Same-day chart window.</strong> Notes compare only against the chart of the day they were written. A note written after midnight about the evening before goes to <code translate="no">NEEDS_REVIEW</code>.</li>
+        <li><strong>Late dose timestamp.</strong> A late dose is saved with the time it was entered; there is no separate “given earlier” field yet.</li>
+        <li><strong>No user interface or user management.</strong> MedPass is a REST API only, and users are inserted directly in PostgreSQL. Interactive demos on this website run as browser simulations.</li>
+        <li><strong>Production requirements.</strong> A real clinical product would also need single sign-on, encryption at rest, backups, regulatory compliance, and a clinical safety review.</li>
+      </ul>
+
+      <h2>License</h2>
+      <p>
+        Released under the <a href="https://github.com/hasanhimel/medpass/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a> by Himel Hasan. Website source on <a href="https://github.com/hasanhimel/medpass-website" target="_blank" rel="noopener noreferrer">GitHub</a>.
+      </p>
+    </main>
+
+    <footer class="bottom">
+      <span>© 2026 <span translate="no">MedPass</span></span>
+      <a href="./demo.html">Demo</a>
+      <a href="./how-it-works.html">Guide</a>
+      <a href="./api.html">API</a>
+      <a href="./limits.html" aria-current="page">Limits</a>
+    </footer>
+  </div>
+</body>
+</html>
