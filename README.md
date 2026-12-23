@@ -8,11 +8,13 @@ Website for [MedPass](https://github.com/hasanhimel/medpass), an open-source med
 
 Plain static HTML, CSS, and ES modules JavaScript — no build step and no runtime framework dependencies.
 
-- `index.html` — Page structure, diagrams, API reference, verification notes, and interactive simulation workbench
-- `styles/` — Design tokens (`base.css`), adaptive layout & responsive tables (`layout.css`), and workbench styles (`simulators.css`)
+- `index.html` — Eight-section shift handover opening, interactive simulations, architecture source excerpts, verification & honest limits, REST API reference, and local quick start
+- `styles/` — Self-hosted `Public Sans` (`font.css` + `OFL.txt`), adaptive popover menu (`menu.css`), design tokens (`base.css`), track opening & asymmetric layout (`layout.css`), and interactive simulation instruments (`simulators.css`)
 - `scripts/medpass-engine.js` — Client-side port of MedPass's rules (`DayChart.java`, `DoseService.java`, `RuleNoteReader.java`, `NoteChecker.java`, `SecurityConfig.java`, and `application.yml` defaults: `Asia/Dhaka`, 60m early window, 60m late window)
-- `scripts/main.js` — Adaptive popover navigation, accessible tabs, and interactive simulations
-- `assets/` — Custom SVG architectural diagrams and favicon
+- `scripts/main.js` — Shift handover timeline scrubber and interactive simulations
+- `scripts/menu.js` — Adaptive direct-link navigation folding on narrow viewports
+- `assets/favicon.svg` — Site icon
+- `.agents/skills/` — Installed design and audit skills (`design-taste-frontend`, `impeccable`, `web-design-guidelines`) with their upstream license files (excluded from static deploys via `.vercelignore`)
 
 ## Run locally
 

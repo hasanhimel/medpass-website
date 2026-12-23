@@ -4,549 +4,457 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>MedPass — Medication Records Backend That Blocks Double Doses</title>
-  <meta name="description" content="MedPass is an open-source Java 21, Spring Boot 4, and PostgreSQL medication records REST API that blocks double doses, tracks missed doses, and checks caregiver notes against the chart.">
-  <meta name="theme-color" content="#F6F4EF">
+  <meta name="description" content="Open-source Java 21, Spring Boot 4, and PostgreSQL medication records REST API that blocks double doses, flags missed doses, and compares caregiver notes with the chart for nurse review.">
+  <meta name="theme-color" content="#F8FAFB">
   <meta property="og:type" content="website">
   <meta property="og:title" content="MedPass — Medication Records Backend That Blocks Double Doses">
-  <meta property="og:description" content="Open-source REST API backend in Java 21, Spring Boot 4, and PostgreSQL. Blocks double doses in the database, flags missed doses, and compares caregiver notes with the medicine record.">
+  <meta property="og:description" content="Open-source Java 21, Spring Boot 4, and PostgreSQL REST API. One live record per scheduled dose; a nurse approves every change.">
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg">
 
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400..600;1,6..72,400..500&display=swap" rel="stylesheet">
-
+  <link rel="stylesheet" href="./styles/font.css">
+  <link rel="stylesheet" href="./styles/menu.css">
   <link rel="stylesheet" href="./styles/base.css">
   <link rel="stylesheet" href="./styles/layout.css">
   <link rel="stylesheet" href="./styles/simulators.css">
+  <script defer src="./scripts/menu.js"></script>
 </head>
 <body>
   <a href="#page-title" class="skip-link visually-hidden">Skip to main content</a>
 
-  <div class="disclosure-bar" role="note" aria-label="Project notice">
-    <div class="container disclosure-inner">
+  <div class="disclosure-strip" role="note" aria-label="Project notice">
+    <div class="disclosure-inner">
       <p>
-        <strong>Portfolio project with made-up data.</strong>
-        Not a medical device and not for real patient care. REST API only — interactive demos below are browser simulations.
+        <strong>Portfolio project with made-up data.</strong> Not a medical device. Browser simulations of the <a href="https://github.com/hasanhimel/medpass" target="_blank" rel="noopener noreferrer" translate="no">hasanhimel/medpass</a> REST API.
       </p>
-      <a href="https://github.com/hasanhimel/medpass">hasanhimel/medpass · MIT License</a>
     </div>
   </div>
 
-  <header class="site-header" id="site-header">
-    <div class="container header-inner" id="header-inner">
-      <a class="site-brand" href="#top" aria-label="MedPass home">
-        <svg class="brand-mark" aria-hidden="true" viewBox="0 0 64 64" width="28" height="28">
-          <rect width="64" height="64" rx="14" fill="#111214"/>
-          <rect x="6" y="6" width="52" height="52" rx="10" fill="none" stroke="#3A3D44" stroke-width="1.5"/>
-          <path d="M18 46V18h5.2l8.8 14.8L40.8 18H46v28h-5V27.6l-8.1 13.4h-1.8L23 27.6V46h-5z" fill="#F8F7F4"/>
-          <circle cx="46" cy="18" r="3" fill="#2A9D66"/>
-        </svg>
-        <span>MedPass</span>
-        <span class="brand-sub">Java 21 · PostgreSQL</span>
-      </a>
-
-      <nav class="site-nav" aria-label="Primary">
-        <button
-          class="menu-button"
-          id="menu-button"
-          type="button"
-          popovertarget="site-menu"
-          popovertargetaction="toggle"
-          aria-controls="site-menu"
-          aria-expanded="false"
-        >
-          <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none">
-            <path d="M2 4h12M2 8h12M2 12h12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-          </svg>
-          <span>Menu</span>
-        </button>
-
-        <ul id="site-menu" class="site-menu" popover="auto">
-          <li><a href="#problems">The problem</a></li>
-          <li><a href="#simulations">Simulations</a></li>
-          <li><a href="#how-it-works">How it works</a></li>
-          <li><a href="#api">API &amp; access</a></li>
-          <li><a href="#tests">Tests &amp; limits</a></li>
-          <li><a href="#quick-start">Quick start</a></li>
-          <li>
-            <a class="nav-github" href="https://github.com/hasanhimel/medpass" target="_blank" rel="noopener noreferrer">
-              <span>GitHub</span>
-              <span aria-hidden="true">↗</span>
-            </a>
-          </li>
-        </ul>
-      </nav>
-    </div>
-  </header>
-
   <main id="top">
     <!-- ================================================================
-         HERO
+         SECTION 1: OPENING (.ts-track — Playhead across a shift handover)
          ================================================================ -->
-    <section class="hero">
-      <div class="container hero-grid">
-        <div class="hero-copy">
-          <p class="eyebrow">Open-source REST API · Portfolio project by Himel Hasan</p>
-          <h1 id="page-title" tabindex="-1">Medication records that block double doses — and notice when a note disagrees.</h1>
-          <p class="hero-lead">
-            MedPass is a backend for caregivers who give medicine in shifts. PostgreSQL enforces one live record per scheduled dose, day charts surface missed doses automatically, and offline word rules compare caregiver notes with the record so a nurse can decide.
-          </p>
-          <div class="hero-actions">
-            <a class="btn btn-primary" href="#simulations">Try browser simulations</a>
-            <a class="btn btn-secondary" href="https://github.com/hasanhimel/medpass" target="_blank" rel="noopener noreferrer">Read source on GitHub ↗</a>
-          </div>
-          <p class="hero-meta-line">
-            <span>Java 21</span>
-            <span>Spring Boot 4.2</span>
-            <span>PostgreSQL 14+</span>
-            <span>Flyway</span>
-            <span>JUnit</span>
-            <span>GitHub Actions</span>
-            <span>No UI · REST API</span>
-          </p>
-        </div>
+    <section class="ts-track" id="handover" aria-labelledby="page-title">
+      <nav class="menu" data-ts-menu="Menu" aria-label="Primary">
+        <a href="#race">Race</a>
+        <a href="#chart">Day Chart</a>
+        <a href="#notes">Note Check</a>
+        <a href="#access">Access</a>
+        <a href="#api">API</a>
+        <a href="https://github.com/hasanhimel/medpass" target="_blank" rel="noopener noreferrer" data-ts-keep>GitHub</a>
+      </nav>
 
-        <div class="facts-strip" aria-label="Verified repository facts">
-          <div class="fact-cell">
-            <p class="fact-value tabular">1 saved · 19 blocked</p>
-            <p class="fact-label">When 20 concurrent requests record the same dose at once in the race test and demo script.</p>
-          </div>
-          <div class="fact-cell">
-            <p class="fact-value tabular">22 automated tests</p>
-            <p class="fact-label">Run on every push in GitHub Actions against a real PostgreSQL database, plus the full demo script.</p>
-          </div>
-          <div class="fact-cell">
-            <p class="fact-value tabular">16 of 20 held-out notes</p>
-            <p class="fact-label">Read fully correctly by the offline word-rule reader on a made-up, hand-labelled set kept aside before testing.</p>
-          </div>
-        </div>
+      <h1 class="title" id="page-title" tabindex="-1" translate="no">MedPass</h1>
 
-        <figure class="diagram-figure">
-          <div class="diagram-frame">
-            <img
-              src="./assets/hero-diagram.svg"
-              alt="Flow diagram showing a Metformin 500 mg record marked Given at 20:00 and a caregiver note saying Rahim spat out his Metformin. Plain Java flags a mismatch without changing the record, and asks a nurse to approve or dismiss while keeping the old record in history."
-              width="1120"
-              height="390"
-              fetchpriority="high"
-            >
-          </div>
-          <figcaption>
-            <span>The reader only reads. Plain Java compares exact quotes with the record. A nurse decides before anything changes.</span>
-            <a href="https://github.com/hasanhimel/medpass/blob/main/src/main/java/io/github/hasanhimel/medpass/notes/NoteChecker.java" target="_blank" rel="noopener noreferrer">View NoteChecker.java ↗</a>
-          </figcaption>
-        </figure>
-      </div>
-    </section>
+      <p class="context">
+        Open-source <span translate="no">Java&nbsp;21</span> and <span translate="no">PostgreSQL</span> medication records API for shift care. One live record per scheduled dose; a nurse approves every change.
+      </p>
 
-    <!-- ================================================================
-         THREE PROBLEMS
-         ================================================================ -->
-    <section class="section" id="problems">
-      <div class="container">
-        <div class="section-header">
-          <p class="eyebrow">The problem</p>
-          <h2>Three things that go wrong across shift handovers</h2>
-          <p class="section-intro">
-            In a care home or supported-living home, several caregivers look after the same person across shifts. MedPass puts hard database rules and plain checks around three everyday failure points.
-          </p>
-        </div>
-
-        <div class="problems-grid">
-          <article class="problem-sheet reveal">
-            <span class="problem-num">01 / DOUBLE DOSES</span>
-            <h3>Two caregivers give the same 8 pm tablet</h3>
-            <p>
-              Checking “does a record exist?” in application code is racy: two requests can both see “no”. MedPass lets PostgreSQL decide with a partial unique index on <code>(order_id, due_at)</code> where <code>voided_at IS NULL</code>. For as-needed medicine, requests take turns with <code>SELECT … FOR UPDATE</code> and enforce a minimum gap in hours.
-            </p>
-            <div class="problem-footer">
-              <span>Returns 409 Conflict · Logged</span>
-              <a href="https://github.com/hasanhimel/medpass/blob/main/src/main/resources/db/migration/V1__core.sql" target="_blank" rel="noopener noreferrer">V1__core.sql ↗</a>
+      <div class="work">
+        <div class="handover-frame" id="handover-frame" aria-live="polite">
+          <div class="handover-topbar">
+            <div class="handover-patient">
+              <strong translate="no">Rahim Uddin</strong> · Made-up handover simulation
             </div>
-          </article>
-
-          <article class="problem-sheet reveal">
-            <span class="problem-num">02 / MISSED DOSES</span>
-            <h3>A dose is forgotten and nobody notices</h3>
-            <p>
-              <code>DayChart</code> computes every scheduled slot for the day from active orders, live records, and the current clock in <code>Asia/Dhaka</code>. By default, a dose opens 60 minutes early and is marked <strong>MISSED</strong> once 60 minutes have passed past its due time without a record.
-            </p>
-            <div class="problem-footer">
-              <span>Pure Java · No hidden state</span>
-              <a href="https://github.com/hasanhimel/medpass/blob/main/src/main/java/io/github/hasanhimel/medpass/doses/DayChart.java" target="_blank" rel="noopener noreferrer">DayChart.java ↗</a>
+            <div class="handover-clock tabular">
+              <span id="ho-clock">20:10</span> <span translate="no">Asia/Dhaka</span>
             </div>
-          </article>
-
-          <article class="problem-sheet reveal">
-            <span class="problem-num">03 / DISAGREEING NOTES</span>
-            <h3>The chart says given, the note says “spat it out”</h3>
-            <p>
-              MedPass saves the note first, then reads it offline with word rules (an optional OpenAI-compatible reader also exists, untested against a live model). Plain Java verifies every quote word-for-word against the note and compares it to today’s chart. No note changes a record until a nurse approves.
-            </p>
-            <div class="problem-footer">
-              <span>Voided &amp; replaced · Never erased</span>
-              <a href="https://github.com/hasanhimel/medpass/blob/main/src/main/java/io/github/hasanhimel/medpass/notes/NoteChecker.java" target="_blank" rel="noopener noreferrer">NoteChecker.java ↗</a>
-            </div>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <!-- ================================================================
-         INTERACTIVE SIMULATION WORKBENCH
-         ================================================================ -->
-    <section class="section" id="simulations">
-      <div class="container">
-        <div class="section-header">
-          <p class="eyebrow">Interactive browser simulations</p>
-          <h2>Walk through MedPass’s exact rules in your browser</h2>
-          <p class="section-intro">
-            MedPass has no hosted server and no user interface. Everything below is a client-side simulation ported directly from <code>DoseService.java</code>, <code>DayChart.java</code>, <code>RuleNoteReader.java</code>, <code>NoteChecker.java</code>, and <code>V1__core.sql</code> using the repo’s made-up people (<code>Rahim Uddin</code>, <code>Amina Khatun</code>) and users (<code>nadia</code>, <code>karim</code>, <code>salma</code>).
-          </p>
-        </div>
-
-        <div class="workbench-shell" id="workbench">
-          <div class="workbench-banner">
-            <span class="sim-tag">Browser simulation · No live backend · Made-up data</span>
-            <p class="workbench-caption">Default config from <code>application.yml</code>: zone <code>Asia/Dhaka</code>, early window <code>60m</code>, late window <code>60m</code>.</p>
           </div>
 
-          <!-- Accessible Tablist -->
-          <div
-            class="sim-tablist"
-            id="sim-tablist"
-            role="tablist"
-            focusgroup="tablist nomemory"
-            aria-label="MedPass rule simulations"
-          >
-            <button
-              type="button"
-              role="tab"
-              id="tab-race"
-              class="sim-tab"
-              aria-selected="true"
-              tabindex="0"
-              focusgroupstart
-              data-panel="panel-race"
-            >
-              <span class="tab-num">01</span>
-              <span>20-Request Race</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              id="tab-chart"
-              class="sim-tab"
-              aria-selected="false"
-              tabindex="-1"
-              data-panel="panel-chart"
-            >
-              <span class="tab-num">02</span>
-              <span>Day Chart &amp; Time Windows</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              id="tab-notes"
-              class="sim-tab"
-              aria-selected="false"
-              tabindex="-1"
-              data-panel="panel-notes"
-            >
-              <span class="tab-num">03</span>
-              <span>Note Reader &amp; Nurse Check</span>
-            </button>
-            <button
-              type="button"
-              role="tab"
-              id="tab-access"
-              class="sim-tab"
-              aria-selected="false"
-              tabindex="-1"
-              data-panel="panel-access"
-            >
-              <span class="tab-num">04</span>
-              <span>Access Roles &amp; Append-Only Log</span>
-            </button>
-          </div>
-
-          <div class="sim-panels">
-            <!-- PANEL 1: 20-Request Race -->
-            <div role="tabpanel" id="panel-race" class="sim-panel" aria-labelledby="tab-race">
-              <div class="sim-panel-inner">
-                <div class="sim-intro-row">
-                  <div class="sim-intro-text">
-                    <h3>Concurrent double-dose guard (<code>scripts/demo.sh</code> &amp; <code>DoseRulesTest</code>)</h3>
-                    <p>
-                      Simulate 20 concurrent <code>POST /api/orders/{id}/doses</code> requests arriving at the same instant. Switch between a scheduled order (guarded by the partial unique index) and an as-needed order (guarded by a <code>SELECT … FOR UPDATE</code> row lock and a 6-hour gap).
-                    </p>
-                  </div>
-                  <div class="sim-controls">
-                    <div class="seg-group" role="group" aria-label="Race mode">
-                      <button type="button" class="seg-btn" id="race-mode-scheduled" aria-pressed="true">Scheduled (Metformin 20:00)</button>
-                      <button type="button" class="seg-btn" id="race-mode-prn" aria-pressed="false">As-needed (Paracetamol, 6h gap)</button>
-                    </div>
-                    <button type="button" class="btn btn-accent btn-sm" id="race-fire-btn">Fire 20 concurrent requests</button>
-                    <button type="button" class="btn btn-secondary btn-sm" id="race-reset-btn">Reset</button>
-                  </div>
-                </div>
-
-                <div class="race-layout">
-                  <div class="race-board">
-                    <div class="race-summary-row">
-                      <span class="eyebrow" id="race-guard-label">Guard: partial unique index one_live_record_per_scheduled_dose</span>
-                      <div class="race-counters tabular">
-                        <span class="badge badge-ok" id="race-count-ok">201 Created: 0</span>
-                        <span class="badge badge-err" id="race-count-err">409 Conflict: 0</span>
-                      </div>
-                    </div>
-                    <div class="race-grid tabular" id="race-grid" aria-label="Twenty simulated concurrent HTTP requests"></div>
-                  </div>
-
-                  <div class="race-sidebar">
-                    <div class="terminal-out" id="race-terminal" aria-live="polite"></div>
-                    <div class="sim-feedback" id="race-why">
-                      <strong>Why blocked attempts aren’t lost:</strong> In <code>DoseService.record()</code>, a blocked dose returns a <code>DoseResult.Blocked</code> value instead of throwing an exception, so Spring’s <code>@Transactional</code> commits the <code>DOSE_BLOCKED</code> row into <code>history</code>.
-                    </div>
-                  </div>
-                </div>
+          <div class="handover-split">
+            <div class="handover-pane">
+              <div class="pane-head">
+                <span class="pane-actor" id="ho-sender-actor">Caregiver karim</span>
+                <span class="status-chip status-warn" id="ho-sender-chip">Note saved</span>
               </div>
+              <p class="pane-headline" id="ho-sender-headline">Note saved first, then checked offline</p>
+              <blockquote class="pane-quote" id="ho-sender-quote">“Rahim spat out his Metformin. He also felt dizzy.”</blockquote>
+              <p class="pane-detail" id="ho-sender-detail">
+                Exact clauses are extracted offline without altering live record #10.
+              </p>
             </div>
 
-            <!-- PANEL 2: Day Chart & Time Windows -->
-            <div role="tabpanel" id="panel-chart" class="sim-panel" aria-labelledby="tab-chart" hidden="until-found">
-              <div class="sim-panel-inner">
-                <div class="sim-intro-row">
-                  <div class="sim-intro-text">
-                    <h3>Day chart &amp; window rules (<code>DayChart.java</code> + <code>DoseService.java</code>)</h3>
-                    <p>
-                      Scrub the simulated <code>Asia/Dhaka</code> clock for <strong>Rahim Uddin</strong>. Scheduled doses open <strong>60 minutes early</strong> and turn <strong>MISSED</strong> after <strong>60 minutes late</strong>. Try recording at <code>18:59</code> vs <code>19:00</code>, or giving as-needed Paracetamol at <code>13:59</code> vs <code>14:00</code> — the exact boundaries tested in <code>DoseRulesTest.java</code>.
-                    </p>
-                  </div>
-                  <div class="sim-controls">
-                    <button type="button" class="btn btn-secondary btn-sm" id="chart-reset-btn">Reset day chart</button>
-                  </div>
-                </div>
-
-                <div class="clock-panel">
-                  <div class="clock-header">
-                    <div class="clock-readout tabular">
-                      <span class="clock-time" id="chart-clock-display">20:10</span>
-                      <span class="clock-zone">Asia/Dhaka · Early 60m · Late 60m</span>
-                    </div>
-                    <div class="preset-row" aria-label="Clock test presets from DoseRulesTest">
-                      <button type="button" class="preset-btn" data-time="08:05">08:05 (morning)</button>
-                      <button type="button" class="preset-btn" data-time="13:59">13:59 (PRN 1m early)</button>
-                      <button type="button" class="preset-btn" data-time="14:00">14:00 (PRN allowed)</button>
-                      <button type="button" class="preset-btn" data-time="18:59">18:59 (20:00 too early)</button>
-                      <button type="button" class="preset-btn" data-time="19:00">19:00 (20:00 opens)</button>
-                      <button type="button" class="preset-btn" data-time="20:10">20:10 (4 statuses)</button>
-                      <button type="button" class="preset-btn" data-time="21:05">21:05 (20:00 missed)</button>
-                    </div>
-                  </div>
-                  <div class="clock-slider-row">
-                    <label for="chart-clock-slider">Simulated time of day (Asia/Dhaka)</label>
-                    <input id="chart-clock-slider" type="range" min="360" max="1435" step="1" value="1210">
-                  </div>
-                </div>
-
-                <div id="chart-feedback" class="sim-feedback" role="status" aria-live="polite">
-                  Click any action on Rahim Uddin’s chart below to test <code>DoseService</code> rules at the selected clock time.
-                </div>
-
-                <div class="chart-list" id="chart-slots-list"></div>
-
-                <div class="prn-box" id="chart-prn-box">
+            <div class="handover-pane">
+              <div class="pane-head">
+                <span class="pane-actor" id="ho-receiver-actor">Nurse nadia</span>
+                <span class="status-chip status-err" id="ho-receiver-chip">2 findings pending</span>
+              </div>
+              <p class="pane-headline" id="ho-receiver-headline">Chart says given; note says refused</p>
+              <ul class="pane-record-list" id="ho-receiver-records">
+                <li class="pane-record-row">
                   <div>
-                    <h4>As-needed order: Paracetamol 500 mg (minimum 6 hours between GIVEN doses)</h4>
-                    <p class="slot-sub" id="prn-status-text">Last given at 08:00 · Next dose allowed from 14:00</p>
+                    <strong>Metformin 500&nbsp;mg</strong>
+                    <span class="pane-record-time"> 20:00 · live #10</span>
                   </div>
-                  <div class="slot-actions">
-                    <button type="button" class="btn btn-primary btn-sm" id="prn-give-btn">Give Paracetamol now</button>
+                  <span class="status-chip status-err">Mismatch</span>
+                </li>
+                <li class="pane-record-row">
+                  <div>
+                    <strong>Warning sign quoted</strong>
+                    <span class="pane-record-time"> “He also felt dizzy.”</span>
                   </div>
-                </div>
+                  <span class="status-chip status-warn">Possible incident</span>
+                </li>
+              </ul>
+              <p class="pane-detail" id="ho-receiver-detail">
+                Both sides see the exact quote alongside record #10 until Nurse Nadia decides.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="action">
+        <button type="button" class="ts-button" id="ho-play-btn">Play Shift Handover</button>
+        <p class="hero-next-line">
+          <strong id="ho-next-actor">Next: Nurse nadia decides.</strong>
+          <span id="ho-next-detail">Approve to void #10 and write #11, or dismiss and log it.</span>
+        </p>
+      </div>
+
+      <div class="other">
+        <div class="filmstrip-controls">
+          <div class="filmstrip-range-wrap">
+            <div class="filmstrip-label-row">
+              <label for="ho-scrubber">Seek shift handover timeline (<span translate="no">Asia/Dhaka</span>)</label>
+              <span class="tabular" id="ho-step-label">Moment 4 of 5 · 20:10</span>
+            </div>
+            <input
+              id="ho-scrubber"
+              name="handover-moment"
+              class="filmstrip-range"
+              type="range"
+              min="0"
+              max="4"
+              step="1"
+              value="3"
+              autocomplete="off"
+            >
+          </div>
+
+          <div class="filmstrip-stops" role="group" aria-label="Shift handover moments">
+            <button type="button" class="filmstrip-stop" data-moment="0" aria-pressed="false">
+              <span class="stop-time tabular">08:05</span>
+              <span class="stop-name">Morning dose</span>
+            </button>
+            <button type="button" class="filmstrip-stop" data-moment="1" aria-pressed="false">
+              <span class="stop-time tabular">13:01</span>
+              <span class="stop-name">Noon missed</span>
+            </button>
+            <button type="button" class="filmstrip-stop" data-moment="2" aria-pressed="false">
+              <span class="stop-time tabular">20:00</span>
+              <span class="stop-name">20-request race</span>
+            </button>
+            <button type="button" class="filmstrip-stop" data-moment="3" aria-pressed="true">
+              <span class="stop-time tabular">20:10</span>
+              <span class="stop-name">Note disagrees</span>
+            </button>
+            <button type="button" class="filmstrip-stop" data-moment="4" aria-pressed="false">
+              <span class="stop-time tabular">20:18</span>
+              <span class="stop-name">Nurse approves</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="ts-flow">
+      <!-- ================================================================
+           SECTION 2: SOURCE (.piece-2 — Database Guard & 20-Request Race)
+           ================================================================ -->
+      <section class="piece-2" id="race" aria-labelledby="race-heading">
+        <h2 class="heading" id="race-heading">One dose wins a 20-request race</h2>
+
+        <div class="other">
+          <div class="code-block">
+            <div class="code-bar">
+              <a href="https://github.com/hasanhimel/medpass/blob/main/src/main/resources/db/migration/V1__core.sql" target="_blank" rel="noopener noreferrer" translate="no">V1__core.sql</a>
+              <button type="button" class="copy-btn" data-copy-target="sql-guard-snippet">Copy SQL</button>
+            </div>
+            <pre><code id="sql-guard-snippet" translate="no">CREATE UNIQUE INDEX one_live_record_per_scheduled_dose
+    ON dose_record (order_id, due_at)
+    WHERE voided_at IS NULL AND due_at IS NOT NULL;</code></pre>
+          </div>
+        </div>
+
+        <div class="work">
+          <div class="race-shell">
+            <div class="sim-toolbar">
+              <div class="seg-group" role="group" aria-label="Race simulation mode">
+                <button type="button" class="seg-btn" id="race-mode-scheduled" aria-pressed="true">Scheduled (Metformin 20:00)</button>
+                <button type="button" class="seg-btn" id="race-mode-prn" aria-pressed="false">As-Needed (Paracetamol, 6h gap)</button>
+              </div>
+              <div class="sim-toolbar-actions">
+                <button type="button" class="btn btn-primary" id="race-fire-btn">Fire 20 Concurrent Requests</button>
+                <button type="button" class="btn" id="race-reset-btn">Reset Race</button>
               </div>
             </div>
 
-            <!-- PANEL 3: Note Reader & Nurse Approval -->
-            <div role="tabpanel" id="panel-notes" class="sim-panel" aria-labelledby="tab-notes" hidden="until-found">
-              <div class="sim-panel-inner">
-                <div class="sim-intro-row">
-                  <div class="sim-intro-text">
-                    <h3>Offline word-rule reader &amp; nurse approval (<code>RuleNoteReader</code> + <code>NoteChecker</code>)</h3>
-                    <p>
-                      Write or load a caregiver note for <strong>Rahim Uddin</strong>. This simulator runs the exact Java regex rules from <code>RuleNoteReader.java</code> and the quote-verification logic from <code>NoteChecker.java</code>. Notice how nothing on the chart changes until Nurse <strong>Nadia</strong> approves a finding.
-                    </p>
-                  </div>
-                  <div class="sim-controls">
-                    <button type="button" class="btn btn-secondary btn-sm" id="note-reset-btn">Reset chart &amp; findings</button>
+            <div class="race-body">
+              <div class="race-board">
+                <div class="race-meta-row">
+                  <span id="race-guard-label">Guard: partial unique index <code translate="no">one_live_record_per_scheduled_dose</code></span>
+                  <div class="race-counters tabular">
+                    <span class="status-chip status-ok" id="race-count-ok">201 Created: 0</span>
+                    <span class="status-chip status-err" id="race-count-err">409 Conflict: 0</span>
                   </div>
                 </div>
-
-                <div class="note-grid">
-                  <div class="note-column">
-                    <div class="note-chart-summary">
-                      <span class="eyebrow">Rahim Uddin’s live evening chart (simulated)</span>
-                      <div class="note-chart-pills" id="note-chart-pills"></div>
-                    </div>
-
-                    <div class="field-group">
-                      <label for="note-input">Caregiver note text (as caregiver <code>karim</code>)</label>
-                      <span id="note-hint" class="field-hint">
-                        Active medicines on Rahim’s chart: <code>Metformin</code>, <code>Amlodipine</code>. Pick a real example from <code>demo.sh</code> / <code>notes.tsv</code> or write your own.
-                      </span>
-                      <textarea
-                        id="note-input"
-                        class="note-textarea"
-                        aria-describedby="note-hint"
-                        rows="3"
-                      >Rahim spat out his Metformin. He also felt dizzy.</textarea>
-                    </div>
-
-                    <div class="preset-row" aria-label="Sample caregiver notes from the repository">
-                      <button type="button" class="preset-btn" data-note="Rahim spat out his Metformin. He also felt dizzy.">Demo mismatch + dizzy</button>
-                      <button type="button" class="preset-btn" data-note="He would not take his evening pill.">Ambiguous evening pill</button>
-                      <button type="button" class="preset-btn" data-note="Rahim did not refuse his Metformin today.">Double negative (“did not refuse”)</button>
-                      <button type="button" class="preset-btn" data-note="Will give Metformin at 8pm. Please remember to order more Metformin.">Future plan (ignored)</button>
-                      <button type="button" class="preset-btn" data-note="Rahim said no to the Metformin tonight.">Held-out miss (“said no to”)</button>
-                    </div>
-
-                    <div class="sim-controls">
-                      <button type="button" class="btn btn-accent btn-sm" id="note-submit-btn">Save note &amp; run NoteChecker</button>
-                    </div>
-
-                    <div class="terminal-out" id="note-reader-json" aria-label="Structured claims extracted by RuleNoteReader"></div>
-                  </div>
-
-                  <div class="note-column">
-                    <div class="race-summary-row">
-                      <span class="eyebrow">Findings queue for Nurse Nadia</span>
-                      <span class="badge badge-warn tabular" id="note-pending-count">0 pending</span>
-                    </div>
-                    <div id="note-findings-list" class="finding-list" aria-live="polite"></div>
-                  </div>
-                </div>
+                <div class="race-grid tabular" id="race-grid" aria-label="Twenty simulated concurrent HTTP requests"></div>
               </div>
-            </div>
 
-            <!-- PANEL 4: Access Control & Append-Only Log -->
-            <div role="tabpanel" id="panel-access" class="sim-panel" aria-labelledby="tab-access" hidden="until-found">
-              <div class="sim-panel-inner">
-                <div class="sim-intro-row">
-                  <div class="sim-intro-text">
-                    <h3>Role-scoped access &amp; immutable history (<code>SecurityConfig</code> + <code>AccessGuard</code> + <code>V1__core.sql</code>)</h3>
-                    <p>
-                      Switch between the three made-up accounts from <code>V1000__demo_people.sql</code> and test real API routes. Caregivers see only people assigned to them; nurses see everyone and hold correction, finding, and history rights.
-                    </p>
-                  </div>
-                  <div class="sim-controls">
-                    <div class="seg-group" role="group" aria-label="Active demo user">
-                      <button type="button" class="seg-btn" data-user="nadia" aria-pressed="true">nadia (NURSE)</button>
-                      <button type="button" class="seg-btn" data-user="karim" aria-pressed="false">karim (CAREGIVER · Rahim)</button>
-                      <button type="button" class="seg-btn" data-user="salma" aria-pressed="false">salma (CAREGIVER · Amina)</button>
-                    </div>
-                  </div>
-                </div>
-
-                <div class="access-grid">
-                  <div class="endpoint-buttons" role="group" aria-label="Simulated API endpoints">
-                    <button type="button" class="endpoint-btn" data-endpoint="list-people" aria-current="true">
-                      <span>GET /api/people</span>
-                      <span class="badge badge-neutral">Assigned / All</span>
-                    </button>
-                    <button type="button" class="endpoint-btn" data-endpoint="chart-rahim">
-                      <span>GET /api/people/1/chart</span>
-                      <span class="badge badge-neutral">Rahim Uddin</span>
-                    </button>
-                    <button type="button" class="endpoint-btn" data-endpoint="chart-amina">
-                      <span>GET /api/people/2/chart</span>
-                      <span class="badge badge-neutral">Amina Khatun</span>
-                    </button>
-                    <button type="button" class="endpoint-btn" data-endpoint="correct-dose">
-                      <span>POST /api/doses/1/correction</span>
-                      <span class="badge badge-neutral">NURSE only</span>
-                    </button>
-                    <button type="button" class="endpoint-btn" data-endpoint="get-findings">
-                      <span>GET /api/findings</span>
-                      <span class="badge badge-neutral">NURSE only</span>
-                    </button>
-                    <button type="button" class="endpoint-btn" data-endpoint="get-history">
-                      <span>GET /api/people/1/history</span>
-                      <span class="badge badge-neutral">NURSE only</span>
-                    </button>
-                  </div>
-
-                  <div class="note-column">
-                    <div class="race-summary-row">
-                      <span class="eyebrow" id="access-request-label">Simulated HTTP response as nadia</span>
-                      <span class="badge badge-ok" id="access-status-badge">200 OK</span>
-                    </div>
-                    <div class="terminal-out" id="access-response-out" aria-live="polite"></div>
-
-                    <div class="prn-box">
-                      <div>
-                        <h4>Append-only trigger test (<code>history_is_append_only</code>)</h4>
-                        <p class="slot-sub">PostgreSQL blocks <code>UPDATE</code>, <code>DELETE</code>, and <code>TRUNCATE</code> on the <code>history</code> table.</p>
-                      </div>
-                      <button type="button" class="btn btn-danger btn-sm" id="tamper-history-btn">Try DELETE FROM history</button>
-                    </div>
-                    <div id="tamper-feedback" class="sim-feedback" role="status" aria-live="polite" hidden></div>
-                  </div>
+              <div class="race-sidebar">
+                <div class="terminal-out" id="race-terminal" aria-live="polite"></div>
+                <div class="sim-feedback">
+                  <strong>Why blocked attempts stay in the audit trail:</strong>
+                  <code translate="no">DoseService.record()</code> returns a sealed <code translate="no">DoseResult.Blocked</code> value instead of throwing an exception, so Spring commits the <code translate="no">DOSE_BLOCKED</code> row in the same transaction.
                 </div>
               </div>
             </div>
           </div>
+        </div>
 
-          <!-- Shared Append-Only History Log -->
-          <div class="history-drawer" aria-label="Simulated append-only history log">
+        <p class="context">
+          Checking “does a record exist?” in application code is racy: two concurrent requests can both read “no”. Scheduled orders rely on the partial unique index above; as-needed orders serialize per order with <code translate="no">SELECT … FOR UPDATE</code> before checking the 6-hour minimum gap.
+        </p>
+      </section>
+
+      <!-- ================================================================
+           SECTION 3: REQUIREMENTS (.piece-3 — Day Chart & Time Windows)
+           ================================================================ -->
+      <section class="piece-3" id="chart" aria-labelledby="chart-heading">
+        <h2 class="heading" id="chart-heading">Time windows in <span translate="no">Asia/Dhaka</span></h2>
+
+        <p class="context">
+          <code translate="no">DayChart</code> computes every slot on demand from active orders, live records, and an injected <code translate="no">Clock</code>. Scheduled doses open 60&nbsp;minutes early and turn <strong>Missed</strong> 60&nbsp;minutes after their due time. Test the exact minute boundaries from <code translate="no">DoseRulesTest.java</code> below.
+        </p>
+
+        <div class="records">
+          <div class="chart-shell">
+            <div class="clock-panel">
+              <div class="clock-top">
+                <div class="clock-readout tabular">
+                  <span class="clock-time" id="chart-clock-display">20:10</span>
+                  <span class="clock-zone"><span translate="no">Asia/Dhaka</span> · 60m early window · 60m late window · Rahim Uddin</span>
+                </div>
+                <button type="button" class="btn btn-sm" id="chart-reset-btn">Reset Day Chart</button>
+              </div>
+
+              <div class="clock-slider-row">
+                <label for="chart-clock-slider">Simulated time of day (<span translate="no">Asia/Dhaka</span>)</label>
+                <input
+                  id="chart-clock-slider"
+                  name="chart-clock"
+                  type="range"
+                  min="360"
+                  max="1435"
+                  step="1"
+                  value="1210"
+                  autocomplete="off"
+                >
+              </div>
+
+              <div class="preset-row" role="group" aria-label="Clock boundary presets from DoseRulesTest">
+                <button type="button" class="preset-btn" data-time="08:05">08:05 Morning</button>
+                <button type="button" class="preset-btn" data-time="13:59">13:59 PRN 1m early</button>
+                <button type="button" class="preset-btn" data-time="14:00">14:00 PRN allowed</button>
+                <button type="button" class="preset-btn" data-time="18:59">18:59 20:00 too early</button>
+                <button type="button" class="preset-btn" data-time="19:00">19:00 20:00 opens</button>
+                <button type="button" class="preset-btn" data-time="20:10">20:10 All 4 statuses</button>
+                <button type="button" class="preset-btn" data-time="21:05">21:05 20:00 missed</button>
+              </div>
+            </div>
+
+            <div id="chart-feedback" class="sim-feedback" role="status" aria-live="polite"></div>
+
+            <div class="chart-list" id="chart-slots-list"></div>
+
+            <div class="prn-box">
+              <div>
+                <h3>As-needed order: Paracetamol 500&nbsp;mg (minimum 6&nbsp;hours between given doses)</h3>
+                <p class="slot-sub" id="prn-status-text">Last given at 08:00 · Next dose allowed from 14:00</p>
+              </div>
+              <div class="slot-actions">
+                <button type="button" class="btn btn-primary btn-sm" id="prn-give-btn">Give Paracetamol Now</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           SECTION 4: TRIAL (.piece-4 — Offline Note Reader & Nurse Check)
+           ================================================================ -->
+      <section class="piece-4" id="notes" aria-labelledby="notes-heading">
+        <h2 class="heading" id="notes-heading">Notes flag mismatches; a nurse decides</h2>
+
+        <p class="context">
+          This simulator runs the exact word rules ported from <code translate="no">RuleNoteReader.java</code> and quote checks from <code translate="no">NoteChecker.java</code>. Every claim must appear verbatim in the note, ambiguous notes ask instead of guessing, and nothing updates until Nurse Nadia approves.
+        </p>
+
+        <div class="work">
+          <div class="note-workspace">
+            <div class="note-results-stage">
+              <div class="note-column">
+                <div class="note-subhead">
+                  <h3>Rahim Uddin’s live evening chart</h3>
+                  <button type="button" class="btn btn-sm" id="note-reset-btn">Reset Findings</button>
+                </div>
+                <div class="note-chart-pills" id="note-chart-pills"></div>
+                <p class="field-hint">
+                  Approving a mismatch voids the existing dose row and inserts a linked replacement with <code translate="no">replaces_id</code>. Dismissing closes the finding and logs the decision.
+                </p>
+              </div>
+
+              <div class="note-column">
+                <div class="note-subhead">
+                  <h3>Findings queue for Nurse <span translate="no">nadia</span></h3>
+                  <span class="status-chip status-warn tabular" id="note-pending-count">0 pending</span>
+                </div>
+                <div id="note-findings-list" class="finding-list" aria-live="polite"></div>
+              </div>
+            </div>
+
+            <div class="note-control-stage">
+              <div class="note-column">
+                <div class="field-group">
+                  <label for="note-input">Caregiver note written as <code translate="no">karim</code></label>
+                  <span id="note-hint" class="field-hint">
+                    Active medicines on Rahim’s chart: <code translate="no">Metformin</code> and <code translate="no">Amlodipine</code>. Pick an example from <code translate="no">demo.sh</code> or <code translate="no">notes.tsv</code>, or write your own.
+                  </span>
+                  <textarea
+                    id="note-input"
+                    name="caregiver-note"
+                    class="note-textarea"
+                    aria-describedby="note-hint"
+                    autocomplete="off"
+                    placeholder="Example: Rahim spat out his Metformin. He also felt dizzy.…"
+                    rows="3"
+                  >Rahim spat out his Metformin. He also felt dizzy.</textarea>
+                </div>
+
+                <div class="preset-row" role="group" aria-label="Sample caregiver notes from the repository">
+                  <button type="button" class="preset-btn" data-note="Rahim spat out his Metformin. He also felt dizzy.">Demo mismatch + dizzy</button>
+                  <button type="button" class="preset-btn" data-note="He would not take his evening pill.">Ambiguous evening pill</button>
+                  <button type="button" class="preset-btn" data-note="Rahim did not refuse his Metformin today.">Double negative (“did not refuse”)</button>
+                  <button type="button" class="preset-btn" data-note="Will give Metformin at 8pm. Please remember to order more Metformin.">Future plan (ignored)</button>
+                  <button type="button" class="preset-btn" data-note="Rahim said no to the Metformin tonight.">Held-out miss (“said no to”)</button>
+                </div>
+
+                <div>
+                  <button type="button" class="btn btn-primary" id="note-submit-btn">Save Note &amp; Run NoteChecker</button>
+                </div>
+              </div>
+
+              <div class="note-column">
+                <div class="note-subhead">
+                  <h3>Structured claims from <code translate="no">RuleNoteReader</code></h3>
+                </div>
+                <div class="terminal-out" id="note-reader-json" aria-live="polite"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           SECTION 5: TRANSFER (.piece-5 — Access Roles & Append-Only Log)
+           ================================================================ -->
+      <section class="piece-5" id="access" aria-labelledby="access-heading">
+        <h2 class="heading" id="access-heading">Role scope and append-only history</h2>
+
+        <p class="context">
+          All endpoints use stateless HTTP Basic authentication with BCrypt-hashed passwords. Caregivers only see people assigned to them (<code translate="no">karim</code> sees Rahim Uddin; <code translate="no">salma</code> sees Amina Khatun). Nurses see everyone and hold correction, finding, and history rights. Opening a chart logs <code translate="no">CHART_VIEWED</code>.
+        </p>
+
+        <div class="work">
+          <div class="access-shell">
+            <div class="sim-toolbar">
+              <div class="seg-group" role="group" aria-label="Simulated demo account">
+                <button type="button" class="seg-btn" data-user="nadia" aria-pressed="true"><span translate="no">nadia</span> (Nurse)</button>
+                <button type="button" class="seg-btn" data-user="karim" aria-pressed="false"><span translate="no">karim</span> (Caregiver · Rahim)</button>
+                <button type="button" class="seg-btn" data-user="salma" aria-pressed="false"><span translate="no">salma</span> (Caregiver · Amina)</button>
+              </div>
+            </div>
+
+            <div class="access-grid">
+              <div class="endpoint-buttons" role="group" aria-label="Simulated MedPass endpoints">
+                <button type="button" class="endpoint-btn" data-endpoint="list-people" aria-current="true">
+                  <span translate="no">GET /api/people</span>
+                  <span class="endpoint-scope">Assigned / All</span>
+                </button>
+                <button type="button" class="endpoint-btn" data-endpoint="chart-rahim">
+                  <span translate="no">GET /api/people/1/chart</span>
+                  <span class="endpoint-scope">Rahim Uddin</span>
+                </button>
+                <button type="button" class="endpoint-btn" data-endpoint="chart-amina">
+                  <span translate="no">GET /api/people/2/chart</span>
+                  <span class="endpoint-scope">Amina Khatun</span>
+                </button>
+                <button type="button" class="endpoint-btn" data-endpoint="correct-dose">
+                  <span translate="no">POST /api/doses/1/correction</span>
+                  <span class="endpoint-scope">Nurse only</span>
+                </button>
+                <button type="button" class="endpoint-btn" data-endpoint="get-findings">
+                  <span translate="no">GET /api/findings</span>
+                  <span class="endpoint-scope">Nurse only</span>
+                </button>
+                <button type="button" class="endpoint-btn" data-endpoint="get-history">
+                  <span translate="no">GET /api/people/1/history</span>
+                  <span class="endpoint-scope">Nurse only</span>
+                </button>
+              </div>
+
+              <div class="note-column">
+                <div class="note-subhead">
+                  <span class="slot-sub" id="access-request-label">Simulated HTTP response as <span translate="no">nadia</span></span>
+                  <span class="status-chip status-ok" id="access-status-badge">200 OK</span>
+                </div>
+                <div class="terminal-out" id="access-response-out" aria-live="polite"></div>
+
+                <div class="prn-box">
+                  <div>
+                    <h3>Trigger test: <code translate="no">history_is_append_only</code></h3>
+                    <p class="slot-sub">PostgreSQL rejects <code translate="no">UPDATE</code>, <code translate="no">DELETE</code>, and <code translate="no">TRUNCATE</code> on <code translate="no">history</code>.</p>
+                  </div>
+                  <button type="button" class="btn btn-danger btn-sm" id="tamper-history-btn">Try DELETE FROM history</button>
+                </div>
+                <div id="tamper-feedback" class="sim-feedback" role="status" aria-live="polite" hidden></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="other">
+          <div class="history-drawer" aria-label="Shared simulated append-only history">
             <div class="history-header">
               <div>
-                <h4>Simulated append-only history (newest first)</h4>
-                <p class="slot-sub">Every recorded dose, blocked attempt, chart view, note, correction, and nurse decision appends a line here.</p>
+                <h3>Shared simulated append-only history (newest first)</h3>
+                <p class="slot-sub">Every recorded dose, blocked attempt, chart view, note, correction, and nurse decision across this page appends here.</p>
               </div>
-              <span class="badge badge-neutral tabular" id="history-count">0 entries</span>
+              <span class="status-chip tabular" id="history-count">0 entries</span>
             </div>
             <ol class="history-feed tabular" id="history-feed"></ol>
           </div>
         </div>
-      </div>
-    </section>
+      </section>
 
-    <!-- ================================================================
-         HOW IT WORKS & ARCHITECTURAL DECISIONS
-         ================================================================ -->
-    <section class="section" id="how-it-works">
-      <div class="container arch-stack">
-        <div class="section-header" style="margin-block-end: 0;">
-          <p class="eyebrow">Architecture</p>
-          <h2>Built so the database guards safety and the part that can be wrong never decides</h2>
-          <p class="section-intro">
-            MedPass keeps its moving parts small and visible: hand-written SQL through Spring’s <code>JdbcClient</code>, Flyway migrations, an injected <code>Clock</code>, and strict separation between note parsing and chart decisions.
-          </p>
-        </div>
+      <!-- ================================================================
+           SECTION 6: SCALE CHANGE (.piece-6 — Architecture & Real Source)
+           ================================================================ -->
+      <section class="piece-6" id="architecture" aria-labelledby="arch-heading">
+        <h2 class="heading" id="arch-heading">Hand-written SQL and plain Java</h2>
 
-        <figure class="diagram-figure reveal">
-          <div class="diagram-frame">
-            <img
-              src="./assets/double-dose-diagram.svg"
-              alt="Diagram showing Caregiver A and Caregiver B sending Metformin 20:00 Given at the same instant. PostgreSQL's partial unique index accepts one with 201 Created and blocks the second with 409 Conflict, logging DOSE_BLOCKED in history."
-              width="1120"
-              height="340"
-            >
-          </div>
-          <figcaption>
-            <span>Two caregivers press “given” at the same instant. PostgreSQL enforces one live row per scheduled dose.</span>
-            <a href="https://github.com/hasanhimel/medpass/blob/main/src/main/java/io/github/hasanhimel/medpass/doses/DoseService.java" target="_blank" rel="noopener noreferrer">View DoseService.java ↗</a>
-          </figcaption>
-        </figure>
+        <p class="context">
+          MedPass avoids ORM indirection so every database guarantee stays readable in one migration file and one service class. Each write and its history row share a single transaction, while caregiver notes are committed before any reader runs.
+        </p>
 
-        <div class="code-pair reveal">
-          <div class="code-block-wrap">
-            <div class="code-block-bar">
-              <a href="https://github.com/hasanhimel/medpass/blob/main/src/main/resources/db/migration/V1__core.sql" target="_blank" rel="noopener noreferrer">V1__core.sql · Double-dose guard &amp; trigger</a>
-              <button type="button" class="copy-btn" data-copy-target="code-sql">Copy</button>
-            </div>
-            <pre><code id="code-sql">CREATE UNIQUE INDEX one_live_record_per_scheduled_dose
+        <div class="work">
+          <div class="code-pair">
+            <div class="code-block">
+              <div class="code-bar">
+                <a href="https://github.com/hasanhimel/medpass/blob/main/src/main/resources/db/migration/V1__core.sql" target="_blank" rel="noopener noreferrer" translate="no">V1__core.sql · Trigger &amp; partial unique index</a>
+                <button type="button" class="copy-btn" data-copy-target="code-sql">Copy SQL</button>
+              </div>
+              <pre><code id="code-sql" translate="no">CREATE UNIQUE INDEX one_live_record_per_scheduled_dose
     ON dose_record (order_id, due_at)
     WHERE voided_at IS NULL AND due_at IS NOT NULL;
 
@@ -560,14 +468,14 @@ CREATE TRIGGER history_is_append_only
     BEFORE UPDATE OR DELETE OR TRUNCATE ON history
     FOR EACH STATEMENT
     EXECUTE FUNCTION refuse_history_change();</code></pre>
-          </div>
-
-          <div class="code-block-wrap">
-            <div class="code-block-bar">
-              <a href="https://github.com/hasanhimel/medpass/blob/main/src/main/java/io/github/hasanhimel/medpass/doses/DoseService.java" target="_blank" rel="noopener noreferrer">DoseService.java · Return value keeps audit log</a>
-              <button type="button" class="copy-btn" data-copy-target="code-java">Copy</button>
             </div>
-            <pre><code id="code-java">// No "does a record exist?" check first: two requests
+
+            <div class="code-block">
+              <div class="code-bar">
+                <a href="https://github.com/hasanhimel/medpass/blob/main/src/main/java/io/github/hasanhimel/medpass/doses/DoseService.java" target="_blank" rel="noopener noreferrer" translate="no">DoseService.java · Sealed return value keeps audit log</a>
+                <button type="button" class="copy-btn" data-copy-target="code-java">Copy Java</button>
+              </div>
+              <pre><code id="code-java" translate="no">// No "does a record exist?" check first: two requests
 // could both see "no". The unique index decides.
 Optional&lt;DoseRecord&gt; saved = store.insert(
     order.id(), dueAt, outcome, now, username,
@@ -585,181 +493,61 @@ switch (result) {
       history.add(username, personId, "DOSE_BLOCKED",
           what + ": " + b.message());
 }</code></pre>
+            </div>
           </div>
         </div>
 
-        <div class="choices-grid reveal">
-          <article class="choice-card">
-            <h3>SQL by hand instead of JPA</h3>
-            <p>
-              The safety guarantees rely on a partial unique index, <code>SELECT … FOR UPDATE</code> row locks, and <code>ON CONFLICT</code>. Writing SQL directly with <code>JdbcClient</code> keeps those rules explicit in the code instead of hidden behind an ORM.
-            </p>
-          </article>
-          <article class="choice-card">
-            <h3>Blocked doses are return values, not exceptions</h3>
-            <p>
-              Throwing an exception inside <code>@Transactional</code> would roll back the transaction and erase the audit trail. Returning a sealed <code>DoseResult.Blocked</code> lets MedPass commit the <code>DOSE_BLOCKED</code> line and answer with HTTP <code>409 Conflict</code>.
-            </p>
-          </article>
-          <article class="choice-card">
-            <h3>Save the note first, read it second</h3>
-            <p>
-              <code>NoteService.add()</code> saves the caregiver’s note in its own transaction before invoking the reader. If an optional language-model endpoint is slow or fails, no note is lost and no database lock stays open; the failure becomes a <code>NEEDS_REVIEW</code> finding.
-            </p>
-          </article>
-          <article class="choice-card">
-            <h3>Injected <code>Clock</code> for exact-minute tests</h3>
-            <p>
-              Every time check reads from an injected <code>java.time.Clock</code>. Automated tests can stand at <code>13:59</code> (blocked) and advance directly to <code>14:00</code> (allowed), or <code>18:59</code> to <code>19:00</code>, without waiting or flaky sleeps.
-            </p>
-          </article>
-        </div>
-      </div>
-    </section>
-
-    <!-- ================================================================
-         API & ACCESS CONTROL TABLES
-         ================================================================ -->
-    <section class="section" id="api">
-      <div class="container">
-        <div class="section-header">
-          <p class="eyebrow">REST API &amp; permissions</p>
-          <h2>Ten stateless endpoints behind HTTP Basic login</h2>
-          <p class="section-intro">
-            All requests authenticate via HTTP Basic with BCrypt-hashed passwords and no cookies or sessions. Opening a person’s day chart also writes a <code>CHART_VIEWED</code> line to history so there is a trail of who looked.
-          </p>
-        </div>
-
-        <div class="table-stack">
-          <div tabindex="0" role="region" aria-labelledby="api-table-caption" class="table-wrapper reveal">
-            <table class="data-table">
-              <caption id="api-table-caption">MedPass HTTP API endpoints (from README.md &amp; controllers)</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Endpoint</th>
-                  <th scope="col">Access</th>
-                  <th scope="col">Purpose</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <th scope="row"><code>GET /api/people</code></th>
-                  <td data-label="Access">Caregiver (assigned) · Nurse (all)</td>
-                  <td data-label="Purpose">List people you are allowed to see.</td>
-                </tr>
-                <tr>
-                  <th scope="row"><code>POST /api/people</code></th>
-                  <td data-label="Access">Nurse only</td>
-                  <td data-label="Purpose">Add a person and assign caregivers.</td>
-                </tr>
-                <tr>
-                  <th scope="row"><code>GET /api/people/{id}/orders</code></th>
-                  <td data-label="Access">Caregiver (assigned) · Nurse (all)</td>
-                  <td data-label="Purpose">List scheduled and as-needed medicine orders for a person.</td>
-                </tr>
-                <tr>
-                  <th scope="row"><code>POST /api/people/{id}/orders</code></th>
-                  <td data-label="Access">Nurse only</td>
-                  <td data-label="Purpose">Add a new scheduled or as-needed medicine order.</td>
-                </tr>
-                <tr>
-                  <th scope="row"><code>GET /api/people/{id}/chart?day=YYYY-MM-DD</code></th>
-                  <td data-label="Access">Caregiver (assigned) · Nurse (all)</td>
-                  <td data-label="Purpose">Day’s doses: upcoming, due, given, refused, held, or missed. Logs <code>CHART_VIEWED</code>.</td>
-                </tr>
-                <tr>
-                  <th scope="row"><code>POST /api/orders/{id}/doses</code></th>
-                  <td data-label="Access">Caregiver (assigned) · Nurse (all)</td>
-                  <td data-label="Purpose">Record a dose (<code>201 Created</code>), or <code>409 Conflict</code> with reason if blocked.</td>
-                </tr>
-                <tr>
-                  <th scope="row"><code>POST /api/doses/{id}/correction</code></th>
-                  <td data-label="Access">Nurse only</td>
-                  <td data-label="Purpose">Void a wrong record with a reason and insert a linked replacement.</td>
-                </tr>
-                <tr>
-                  <th scope="row"><code>POST /api/people/{id}/notes</code></th>
-                  <td data-label="Access">Caregiver (assigned) · Nurse (all)</td>
-                  <td data-label="Purpose">Save a caregiver note first, then compare extracted claims against today’s chart.</td>
-                </tr>
-                <tr>
-                  <th scope="row"><code>GET /api/findings</code> · <code>POST /api/findings/{id}/approve</code> · <code>/dismiss</code></th>
-                  <td data-label="Access">Nurse only</td>
-                  <td data-label="Purpose">Review pending mismatches or warnings and approve (updating the chart) or dismiss.</td>
-                </tr>
-                <tr>
-                  <th scope="row"><code>GET /api/people/{id}/history</code></th>
-                  <td data-label="Access">Nurse only</td>
-                  <td data-label="Purpose">Read the append-only audit trail (newest first, up to 200 latest entries).</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-
-          <div tabindex="0" role="region" aria-labelledby="roles-table-caption" class="table-wrapper reveal">
-            <table class="data-table">
-              <caption id="roles-table-caption">Role permissions matrix (Caregiver vs. Nurse)</caption>
-              <thead>
-                <tr>
-                  <th scope="col">Capability</th>
-                  <th scope="col">Caregiver</th>
-                  <th scope="col">Nurse</th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr>
-                  <th scope="row">See and record doses, write notes</th>
-                  <td data-label="Caregiver">Only for assigned people</td>
-                  <td data-label="Nurse">Everyone</td>
-                </tr>
-                <tr>
-                  <th scope="row">Add people and medicine orders</th>
-                  <td data-label="Caregiver">Not allowed (<code>403</code>)</td>
-                  <td data-label="Nurse">Allowed</td>
-                </tr>
-                <tr>
-                  <th scope="row">Correct a dose, decide on findings, read history</th>
-                  <td data-label="Caregiver">Not allowed (<code>403</code>)</td>
-                  <td data-label="Nurse">Allowed</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ================================================================
-         TESTS, BENCHMARKS & HONEST LIMITS
-         ================================================================ -->
-    <section class="section" id="tests">
-      <div class="container">
-        <div class="section-header">
-          <p class="eyebrow">Verification &amp; honest limits</p>
-          <h2>Tested against real PostgreSQL, with clear boundaries</h2>
-          <p class="section-intro">
-            Every push runs <code>./mvnw -B verify</code> against PostgreSQL in Docker, then boots the packaged JAR with the <code>demo</code> profile and asserts <code>1 201 Created</code> and <code>19 409 Conflict</code> from <code>scripts/demo.sh</code>.
-          </p>
-        </div>
-
-        <div class="eval-grid">
-          <article class="eval-sheet reveal">
-            <h3>What the 22 automated tests check</h3>
-            <ul class="plain-list">
-              <li><strong>Races:</strong> 20 threads record the same dose at once, for both scheduled and as-needed orders. Exactly one wins; removing the unique index or row lock breaks these tests.</li>
-              <li><strong>Time &amp; chart rules:</strong> early windows (<code>18:59</code> vs <code>19:00</code>), minimum as-needed gaps to the minute (<code>13:59</code> vs <code>14:00</code>), missed doses, void-and-replace corrections, and the append-only history trigger.</li>
-              <li><strong>Access control:</strong> wrong role, unassigned person, and missing HTTP Basic credentials.</li>
-              <li><strong>Note reading &amp; checking:</strong> offline word rules, exact quote enforcement, ambiguity checks, and a mock HTTP server test for the optional LLM reader.</li>
+        <div class="other">
+          <div class="arch-decisions">
+            <ul class="decision-list">
+              <li>
+                <h3>SQL by hand instead of JPA</h3>
+                <p>Safety depends on a partial unique index, <code translate="no">SELECT … FOR UPDATE</code> row locks, and <code translate="no">ON CONFLICT</code>. Spring’s <code translate="no">JdbcClient</code> keeps those rules explicit in the code.</p>
+              </li>
+              <li>
+                <h3>Blocked doses are return values, not exceptions</h3>
+                <p>Throwing inside <code translate="no">@Transactional</code> would roll back the transaction and drop the audit line. Returning <code translate="no">DoseResult.Blocked</code> commits <code translate="no">DOSE_BLOCKED</code> and answers <code translate="no">409&nbsp;Conflict</code>.</p>
+              </li>
+              <li>
+                <h3>Save the note first, read it second</h3>
+                <p><code translate="no">NoteService.add()</code> persists the note in its own transaction before calling any reader. If an optional LLM endpoint fails or times out, no note is lost and a <code translate="no">NEEDS_REVIEW</code> finding is created.</p>
+              </li>
+              <li>
+                <h3>Injected <code translate="no">Clock</code> for exact-minute tests</h3>
+                <p>Every window check reads from <code translate="no">java.time.Clock</code>, letting tests stand at <code translate="no">13:59</code> then <code translate="no">14:00</code> without sleeps or flakiness.</p>
+              </li>
             </ul>
-          </article>
 
-          <article class="eval-sheet reveal">
+            <div class="code-block">
+              <div class="code-bar">
+                <a href="https://github.com/hasanhimel/medpass/tree/main/src/main/java/io/github/hasanhimel/medpass" target="_blank" rel="noopener noreferrer" translate="no">Package layout</a>
+              </div>
+              <pre><code translate="no">src/main/java/io/github/hasanhimel/medpass/
+├── doses/    # orders, day chart, double-dose rules
+├── notes/    # readers, comparison, nurse decisions
+├── people/   # people, assignments, access checks
+├── history/  # append-only history log
+└── config/   # security, clock, settings, errors
+src/main/resources/db/migration/  # Flyway SQL</code></pre>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           SECTION 7: DESTINATION (.piece-7 — Tests, Benchmark & Limits)
+           ================================================================ -->
+      <section class="piece-7" id="limits" aria-labelledby="limits-heading">
+        <h2 class="heading" id="limits-heading">Tested on PostgreSQL, with clear limits</h2>
+
+        <div class="other">
+          <div class="benchmark-panel">
             <h3>Word-rule note reader benchmark (50 made-up notes)</h3>
             <p>
-              Fifty synthetic notes were labelled by hand before the word rules were written. Thirty were used while writing the rules; twenty were kept aside and never used to tune the rules afterwards.
+              Fifty synthetic notes were hand-labelled before writing the rules. Thirty guided development; twenty were held aside and never used to tune the rules afterwards.
             </p>
             <div class="meter-group tabular">
-              <div class="meter-row">
+              <div>
                 <div class="meter-head">
                   <span>30 notes used to write the rules</span>
                   <strong>30 of 30 (100%)</strong>
@@ -768,10 +556,9 @@ switch (result) {
                   <div class="meter-fill" style="inline-size: 100%;"></div>
                 </div>
               </div>
-
-              <div class="meter-row">
+              <div>
                 <div class="meter-head">
-                  <span><strong>20 held-out notes kept aside (honest score)</strong></span>
+                  <span><strong>20 held-out notes (honest score)</strong></span>
                   <strong>16 of 20 (80%)</strong>
                 </div>
                 <div class="meter-track" role="img" aria-label="16 of 20 held-out notes read fully correctly">
@@ -780,156 +567,267 @@ switch (result) {
               </div>
             </div>
             <p class="field-hint">
-              The rules miss phrasings such as <em>“said no to”</em>, and were intentionally left unchanged afterwards. Because one author wrote this small made-up set, real clinical notes would be harder.
+              The rules miss phrasings such as <em>“said no to”</em> and were intentionally left unchanged. Because one author wrote this small synthetic set, real clinical notes would be harder.
             </p>
-          </article>
-        </div>
-
-        <aside class="limits-banner reveal" aria-labelledby="limits-heading">
-          <h3 id="limits-heading">Known limits (stated plainly in the repository)</h3>
-          <ul class="limits-list">
-            <li><strong>Not a medical device:</strong> This is a portfolio project with made-up people and notes. It is not for real patient care and claims no HIPAA or regulatory compliance.</li>
-            <li><strong>Optional language-model reader is untested live:</strong> <code>MEDPASS_NOTE_READER=llm</code> is tested only against a stand-in test server, not a live model, so there is no accuracy figure for it. Word rules are the default.</li>
-            <li><strong>Same-day chart window:</strong> Notes are compared against the chart of the day they were written. A note written after midnight about the previous evening goes to <code>NEEDS_REVIEW</code>.</li>
-            <li><strong>Late dose timestamp:</strong> A late dose is saved with the time it was entered; there is no separate “given earlier” field yet.</li>
-            <li><strong>No UI or user management:</strong> Users are inserted directly in PostgreSQL. A real product would also need single sign-on, encryption at rest, backups, and a clinical safety review.</li>
-          </ul>
-        </aside>
-      </div>
-    </section>
-
-    <!-- ================================================================
-         QUICK START
-         ================================================================ -->
-    <section class="section" id="quick-start">
-      <div class="container">
-        <div class="section-header">
-          <p class="eyebrow">Run locally</p>
-          <h2>Start the real MedPass backend in four commands</h2>
-          <p class="section-intro">
-            Requires Java 21 and Docker (Docker is used only to run PostgreSQL). The <code>demo</code> profile seeds made-up users <code>nadia</code> (nurse), <code>karim</code>, and <code>salma</code> (caregivers) with password <code>demo</code> — never use it on a real server.
-          </p>
-        </div>
-
-        <div class="quickstart-grid">
-          <div class="code-block-wrap reveal">
-            <div class="code-block-bar">
-              <span>Terminal 1 · Start PostgreSQL &amp; MedPass</span>
-              <button type="button" class="copy-btn" data-copy-target="qs-start">Copy</button>
-            </div>
-            <pre><code id="qs-start">git clone https://github.com/hasanhimel/medpass.git &amp;&amp; cd medpass
-docker compose up -d --wait
-./mvnw spring-boot:run -Dspring-boot.run.profiles=demo</code></pre>
-          </div>
-
-          <div class="code-block-wrap reveal">
-            <div class="code-block-bar">
-              <span>Terminal 2 · Run demo script or full test suite</span>
-              <button type="button" class="copy-btn" data-copy-target="qs-demo">Copy</button>
-            </div>
-            <pre><code id="qs-demo"># Walk through the 20-request race, mismatch &amp; nurse approval
-./scripts/demo.sh
-
-# Run all 22 automated tests against PostgreSQL
-./mvnw verify</code></pre>
           </div>
         </div>
 
-        <details class="config-disclosure reveal">
-          <summary>Environment variables (PostgreSQL, time zone, optional OpenAI-compatible note reader)</summary>
-          <div class="config-disclosure-body">
-            <p class="field-hint" style="padding-block-start: 0.75rem;">
-              Note privacy reminder from the repository: with a hosted language model, note text leaves your server. A local model (or the default offline <code>rules</code> reader) avoids that.
+        <div class="work">
+          <div class="verification-panel">
+            <h3>What the 22 automated tests verify in CI</h3>
+            <p class="field-hint">
+              Every push runs <code translate="no">./mvnw -B verify</code> against PostgreSQL in Docker, then boots the JAR with the <code translate="no">demo</code> profile and asserts <code translate="no">1&nbsp;201&nbsp;Created</code> and <code translate="no">19&nbsp;409&nbsp;Conflict</code> from <code translate="no">scripts/demo.sh</code>.
             </p>
-            <div tabindex="0" role="region" aria-labelledby="env-table-caption" class="table-wrapper">
+            <ul class="test-list">
+              <li><strong>Concurrency races:</strong> 20 threads record the same dose at once for both scheduled and as-needed orders. Exactly one wins; removing the unique index or row lock breaks these tests.</li>
+              <li><strong>Time &amp; chart rules:</strong> early windows (<code translate="no">18:59</code> vs <code translate="no">19:00</code>), as-needed 6-hour gaps to the minute (<code translate="no">13:59</code> vs <code translate="no">14:00</code>), missed doses, void-and-replace corrections, and the append-only trigger.</li>
+              <li><strong>Access control:</strong> wrong role, unassigned person, and missing HTTP Basic credentials.</li>
+              <li><strong>Note reading &amp; checking:</strong> offline word rules, exact quote enforcement, ambiguity checks, and a mock HTTP server test for the optional LLM reader.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div class="context" style="max-inline-size: none;">
+          <aside class="limits-box" aria-labelledby="known-limits-title">
+            <h3 id="known-limits-title">Known limits stated in the repository</h3>
+            <ul class="limits-list">
+              <li><strong>Not a medical device:</strong> Portfolio project with made-up people and notes. Not for real patient care; no HIPAA or regulatory compliance is claimed.</li>
+              <li><strong>Optional LLM reader untested live:</strong> <code translate="no">MEDPASS_NOTE_READER=llm</code> is tested against a stand-in mock server only, so there is no live accuracy figure. Offline word rules are the default.</li>
+              <li><strong>Same-day chart window:</strong> Notes compare only against the day they were written. A note written after midnight about the evening before goes to <code translate="no">NEEDS_REVIEW</code>.</li>
+              <li><strong>Late dose timestamp:</strong> A late dose stores the time it was entered; there is no separate “given earlier” field yet.</li>
+              <li><strong>No UI or user management:</strong> Users are inserted directly in PostgreSQL. A real product would also need single sign-on, encryption at rest, backups, and a clinical safety review.</li>
+            </ul>
+          </aside>
+        </div>
+      </section>
+
+      <!-- ================================================================
+           SECTION 8: NEXT STEP (.piece-8 — REST API & Local Quick Start)
+           ================================================================ -->
+      <section class="piece-8" id="api" aria-labelledby="api-heading">
+        <h2 class="heading" id="api-heading">Ten endpoints and local quick start</h2>
+
+        <p class="context">
+          Inspect the full HTTP API and role matrix below, or boot the real Spring Boot backend locally against PostgreSQL with <span translate="no">Java&nbsp;21</span> and Docker.
+        </p>
+
+        <div class="records">
+          <div class="table-stack">
+            <div tabindex="0" role="region" aria-labelledby="api-table-caption" class="table-wrapper">
               <table class="data-table">
-                <caption id="env-table-caption">Configuration environment variables</caption>
+                <caption id="api-table-caption">MedPass HTTP API endpoints (HTTP Basic login)</caption>
                 <thead>
                   <tr>
-                    <th scope="col">Variable</th>
-                    <th scope="col">Default</th>
-                    <th scope="col">Meaning</th>
+                    <th scope="col">Endpoint</th>
+                    <th scope="col">Access</th>
+                    <th scope="col">Purpose</th>
                   </tr>
                 </thead>
                 <tbody>
                   <tr>
-                    <th scope="row"><code>MEDPASS_DB_URL</code></th>
-                    <td data-label="Default"><code>jdbc:postgresql://localhost:5432/medpass</code></td>
-                    <td data-label="Meaning">PostgreSQL JDBC connection URL.</td>
+                    <th scope="row"><code translate="no">GET /api/people</code></th>
+                    <td data-label="Access">Caregiver (assigned) · Nurse (all)</td>
+                    <td data-label="Purpose">List people you are allowed to see.</td>
                   </tr>
                   <tr>
-                    <th scope="row"><code>MEDPASS_DB_USER</code>, <code>MEDPASS_DB_PASSWORD</code></th>
-                    <td data-label="Default"><code>medpass</code></td>
-                    <td data-label="Meaning">PostgreSQL database credentials.</td>
+                    <th scope="row"><code translate="no">POST /api/people</code></th>
+                    <td data-label="Access">Nurse only</td>
+                    <td data-label="Purpose">Add a person and assign caregivers.</td>
                   </tr>
                   <tr>
-                    <th scope="row"><code>MEDPASS_ZONE</code></th>
-                    <td data-label="Default"><code>Asia/Dhaka</code></td>
-                    <td data-label="Meaning">Time zone used for scheduled dose times and day charts.</td>
+                    <th scope="row"><code translate="no">GET /api/people/{id}/orders</code> · <code translate="no">POST</code></th>
+                    <td data-label="Access">Read: assigned / all · Write: Nurse only</td>
+                    <td data-label="Purpose">List or add scheduled and as-needed medicine orders.</td>
                   </tr>
                   <tr>
-                    <th scope="row"><code>MEDPASS_NOTE_READER</code></th>
-                    <td data-label="Default"><code>rules</code></td>
-                    <td data-label="Meaning"><code>rules</code> (offline word rules) or <code>llm</code> (optional, untested live).</td>
+                    <th scope="row"><code translate="no">GET /api/people/{id}/chart?day=YYYY-MM-DD</code></th>
+                    <td data-label="Access">Caregiver (assigned) · Nurse (all)</td>
+                    <td data-label="Purpose">Day’s doses: upcoming, due, given, refused, held, or missed. Logs <code translate="no">CHART_VIEWED</code>.</td>
                   </tr>
                   <tr>
-                    <th scope="row"><code>MEDPASS_LLM_URL</code></th>
-                    <td data-label="Default"><code>http://localhost:11434/v1</code></td>
-                    <td data-label="Meaning">Any OpenAI-compatible chat endpoint, such as a local model server.</td>
+                    <th scope="row"><code translate="no">POST /api/orders/{id}/doses</code></th>
+                    <td data-label="Access">Caregiver (assigned) · Nurse (all)</td>
+                    <td data-label="Purpose">Record a dose (<code translate="no">201&nbsp;Created</code>), or <code translate="no">409&nbsp;Conflict</code> with reason if blocked.</td>
                   </tr>
                   <tr>
-                    <th scope="row"><code>MEDPASS_LLM_MODEL</code>, <code>MEDPASS_LLM_KEY</code></th>
-                    <td data-label="Default">empty</td>
-                    <td data-label="Meaning">Model name, and an API key if the endpoint requires one.</td>
+                    <th scope="row"><code translate="no">POST /api/doses/{id}/correction</code></th>
+                    <td data-label="Access">Nurse only</td>
+                    <td data-label="Purpose">Void a wrong record with a reason and insert a linked replacement.</td>
+                  </tr>
+                  <tr>
+                    <th scope="row"><code translate="no">POST /api/people/{id}/notes</code></th>
+                    <td data-label="Access">Caregiver (assigned) · Nurse (all)</td>
+                    <td data-label="Purpose">Save a caregiver note first, then compare extracted claims with today’s chart.</td>
+                  </tr>
+                  <tr>
+                    <th scope="row"><code translate="no">GET /api/findings</code> · <code translate="no">POST /api/findings/{id}/approve</code> · <code translate="no">/dismiss</code></th>
+                    <td data-label="Access">Nurse only</td>
+                    <td data-label="Purpose">Review pending mismatches or warnings and approve or dismiss.</td>
+                  </tr>
+                  <tr>
+                    <th scope="row"><code translate="no">GET /api/people/{id}/history</code></th>
+                    <td data-label="Access">Nurse only</td>
+                    <td data-label="Purpose">Read the append-only audit log, newest first.</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+
+            <div tabindex="0" role="region" aria-labelledby="roles-table-caption" class="table-wrapper">
+              <table class="data-table">
+                <caption id="roles-table-caption">Role permissions (Caregiver vs. Nurse)</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Capability</th>
+                    <th scope="col">Caregiver</th>
+                    <th scope="col">Nurse</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <th scope="row">See and record doses, write notes</th>
+                    <td data-label="Caregiver">Only for assigned people</td>
+                    <td data-label="Nurse">Everyone</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Add people and medicine orders</th>
+                    <td data-label="Caregiver">Not allowed (<code translate="no">403</code>)</td>
+                    <td data-label="Nurse">Allowed</td>
+                  </tr>
+                  <tr>
+                    <th scope="row">Correct a dose, decide on findings, read history</th>
+                    <td data-label="Caregiver">Not allowed (<code translate="no">403</code>)</td>
+                    <td data-label="Nurse">Allowed</td>
                   </tr>
                 </tbody>
               </table>
             </div>
           </div>
-        </details>
-      </div>
-    </section>
+        </div>
+
+        <div class="action">
+          <div class="quickstart-wrap" id="quick-start">
+            <div class="quickstart-head">
+              <h3>Run the real backend locally</h3>
+              <p>
+                Requires <span translate="no">Java&nbsp;21</span> and Docker (Docker is only used for PostgreSQL). The <code translate="no">demo</code> profile seeds made-up accounts <code translate="no">nadia</code> (nurse), <code translate="no">karim</code>, and <code translate="no">salma</code> (caregivers) with password <code translate="no">demo</code> — never use it on a real server.
+              </p>
+            </div>
+
+            <div class="code-pair">
+              <div class="code-block">
+                <div class="code-bar">
+                  <span>Terminal 1 · Start PostgreSQL &amp; MedPass</span>
+                  <button type="button" class="copy-btn" data-copy-target="qs-start">Copy Commands</button>
+                </div>
+                <pre><code id="qs-start" translate="no">git clone https://github.com/hasanhimel/medpass.git &amp;&amp; cd medpass
+docker compose up -d --wait
+./mvnw spring-boot:run -Dspring-boot.run.profiles=demo</code></pre>
+              </div>
+
+              <div class="code-block">
+                <div class="code-bar">
+                  <span>Terminal 2 · Run demo script or 22 tests</span>
+                  <button type="button" class="copy-btn" data-copy-target="qs-demo">Copy Commands</button>
+                </div>
+                <pre><code id="qs-demo" translate="no"># Run the 20-request race, mismatch &amp; nurse approval flow
+./scripts/demo.sh
+
+# Run all 22 automated tests against PostgreSQL
+./mvnw verify</code></pre>
+              </div>
+            </div>
+
+            <div class="config-disclosure">
+              <button
+                type="button"
+                class="btn config-toggle"
+                id="env-toggle-btn"
+                aria-expanded="false"
+                aria-controls="env-config-panel"
+              >Show Environment Variables</button>
+
+              <div id="env-config-panel" class="config-panel" hidden>
+                <p class="field-hint" style="margin-block-end: 0.75rem;">
+                  With a hosted language model, note text leaves your server. A local model or the default offline <code translate="no">rules</code> reader avoids that.
+                </p>
+                <div tabindex="0" role="region" aria-labelledby="env-table-caption" class="table-wrapper">
+                  <table class="data-table">
+                    <caption id="env-table-caption">Optional configuration environment variables</caption>
+                    <thead>
+                      <tr>
+                        <th scope="col">Variable</th>
+                        <th scope="col">Default</th>
+                        <th scope="col">Meaning</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr>
+                        <th scope="row"><code translate="no">MEDPASS_DB_URL</code></th>
+                        <td data-label="Default"><code translate="no">jdbc:postgresql://localhost:5432/medpass</code></td>
+                        <td data-label="Meaning">PostgreSQL JDBC connection URL.</td>
+                      </tr>
+                      <tr>
+                        <th scope="row"><code translate="no">MEDPASS_DB_USER</code>, <code translate="no">MEDPASS_DB_PASSWORD</code></th>
+                        <td data-label="Default"><code translate="no">medpass</code></td>
+                        <td data-label="Meaning">Database login credentials.</td>
+                      </tr>
+                      <tr>
+                        <th scope="row"><code translate="no">MEDPASS_ZONE</code></th>
+                        <td data-label="Default"><code translate="no">Asia/Dhaka</code></td>
+                        <td data-label="Meaning">Time zone for scheduled dose times and day charts.</td>
+                      </tr>
+                      <tr>
+                        <th scope="row"><code translate="no">MEDPASS_NOTE_READER</code></th>
+                        <td data-label="Default"><code translate="no">rules</code></td>
+                        <td data-label="Meaning"><code translate="no">rules</code> (offline) or <code translate="no">llm</code> (optional, untested live).</td>
+                      </tr>
+                      <tr>
+                        <th scope="row"><code translate="no">MEDPASS_LLM_URL</code></th>
+                        <td data-label="Default"><code translate="no">http://localhost:11434/v1</code></td>
+                        <td data-label="Meaning">Any OpenAI-compatible chat endpoint, such as a local model.</td>
+                      </tr>
+                      <tr>
+                        <th scope="row"><code translate="no">MEDPASS_LLM_MODEL</code>, <code translate="no">MEDPASS_LLM_KEY</code></th>
+                        <td data-label="Default">empty</td>
+                        <td data-label="Meaning">Model name, and a key if the server requires one.</td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
   </main>
 
   <footer class="site-footer">
-    <div class="container footer-grid">
+    <div class="footer-inner">
       <div class="footer-top">
         <div>
-          <a class="site-brand" href="#top">
-            <svg class="brand-mark" aria-hidden="true" viewBox="0 0 64 64" width="24" height="24">
-              <rect width="64" height="64" rx="14" fill="#111214"/>
-              <rect x="6" y="6" width="52" height="52" rx="10" fill="none" stroke="#3A3D44" stroke-width="1.5"/>
-              <path d="M18 46V18h5.2l8.8 14.8L40.8 18H46v28h-5V27.6l-8.1 13.4h-1.8L23 27.6V46h-5z" fill="#F8F7F4"/>
-              <circle cx="46" cy="18" r="3" fill="#2A9D66"/>
-            </svg>
-            <span>MedPass</span>
-          </a>
-          <p class="slot-sub" style="margin-block-start: 0.35rem;">
-            Medication records backend by Himel Hasan · MIT License.
-          </p>
+          <a class="footer-name" href="#top" translate="no">MedPass</a>
+          <p class="footer-sub">Open-source medication records backend by Himel Hasan · MIT License</p>
         </div>
 
         <ul class="footer-links">
-          <li><a href="https://github.com/hasanhimel/medpass" target="_blank" rel="noopener noreferrer">MedPass repository ↗</a></li>
-          <li><a href="https://github.com/hasanhimel/medpass/blob/main/scripts/demo.sh" target="_blank" rel="noopener noreferrer">demo.sh ↗</a></li>
-          <li><a href="https://github.com/hasanhimel/medpass/actions/workflows/ci.yml" target="_blank" rel="noopener noreferrer">GitHub Actions CI ↗</a></li>
-          <li><a href="https://github.com/hasanhimel/medpass/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License ↗</a></li>
-          <li><a href="https://github.com/hasanhimel/medpass-website" target="_blank" rel="noopener noreferrer">Website source ↗</a></li>
+          <li><a href="https://github.com/hasanhimel/medpass" target="_blank" rel="noopener noreferrer">MedPass repository</a></li>
+          <li><a href="https://github.com/hasanhimel/medpass/blob/main/scripts/demo.sh" target="_blank" rel="noopener noreferrer" translate="no">demo.sh</a></li>
+          <li><a href="https://github.com/hasanhimel/medpass/actions/workflows/ci.yml" target="_blank" rel="noopener noreferrer">GitHub Actions CI</a></li>
+          <li><a href="https://github.com/hasanhimel/medpass/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT License</a></li>
+          <li><a href="https://github.com/hasanhimel/medpass-website" target="_blank" rel="noopener noreferrer">Website source</a></li>
         </ul>
       </div>
 
-      <div class="footer-disclaimer">
-        <p>
-          Portfolio project with made-up data. Not a medical device, not for real patient care, and no HIPAA or clinical compliance is claimed. Interactive widgets on this page are browser simulations.
-        </p>
+      <div class="footer-legal">
+        <p>Portfolio project with made-up data. Not a medical device, not for real patient care, and no HIPAA or clinical compliance is claimed. Interactive demos on this page are browser simulations.</p>
         <p>© Himel Hasan</p>
       </div>
     </div>
   </footer>
 
-  <!-- Centralized screen reader live announcer -->
   <div id="sr-announcer" class="visually-hidden" aria-live="polite" aria-atomic="true"></div>
-
   <script type="module" src="./scripts/main.js"></script>
 </body>
 </html>

@@ -11,7 +11,7 @@ import {
 } from "./medpass-engine.js";
 
 /* ==========================================================================
-   1. Progressive Popover Polyfill (only loaded if native Popover is missing)
+   0. Progressive Popover Polyfill (only loaded if native Popover is missing)
    ========================================================================== */
 if (!Object.hasOwn(HTMLElement.prototype, "popover")) {
   import("https://unpkg.com/@oddbird/popover-polyfill@0.4.0/dist/popover.min.js").catch(() => {});
@@ -26,195 +26,283 @@ function announce(text) {
   });
 }
 
+function syncUrlParam(key, value) {
+  try {
+    const url = new URL(window.location.href);
+    if (value == null || value === "") url.searchParams.delete(key);
+    else url.searchParams.set(key, String(value));
+    history.replaceState(null, "", url.pathname + url.search + url.hash);
+  } catch {
+    // ignore in restricted file:// contexts
+  }
+}
+
 /* ==========================================================================
-   2. Adaptive Navbar (Inline vs. Popover via ResizeObserver)
+   1. Opening Shift Handover Timeline (Playhead across 5 real demo moments)
    ========================================================================== */
-function initAdaptiveNavbar() {
-  const header = document.getElementById("site-header");
-  const inner = document.getElementById("header-inner");
-  const menu = document.getElementById("site-menu");
-  if (!header || !inner || !menu) return;
+const HANDOVER_MOMENTS = [
+  {
+    time: "08:05",
+    senderActor: "Caregiver karim",
+    senderChip: "201 Created",
+    senderTone: "status-ok",
+    senderHeadline: "Morning Metformin recorded on time",
+    senderQuote: "POST /api/orders/1/doses → Metformin 500 mg (08:00) given",
+    senderDetail: "Morning shift records Metformin 500 mg and as-needed Paracetamol 500 mg.",
+    receiverActor: "Nurse nadia",
+    receiverChip: "Chart current",
+    receiverTone: "status-ok",
+    receiverHeadline: "No exceptions on morning chart",
+    records: [
+      { med: "Metformin 500 mg", meta: "08:00 · live #1", chip: "Given", tone: "status-ok" },
+      { med: "Paracetamol 500 mg", meta: "As-needed · 08:00", chip: "6h lock active", tone: "status-accent" },
+    ],
+    receiverDetail: "Later doses stay upcoming until their 60-minute early windows open.",
+    nextActor: "Next: Noon shift.",
+    nextDetail: "Metformin 12:00 opens at 11:00 and turns missed after 13:00.",
+  },
+  {
+    time: "13:01",
+    senderActor: "DayChart.build()",
+    senderChip: "No record found",
+    senderTone: "status-err",
+    senderHeadline: "Noon tablet crossed the 60-minute late window",
+    senderQuote: "GET /api/people/1/chart?day=2026-03-10 → 12:00 missed",
+    senderDetail: "DayChart computes missed doses directly from orders, records, and the clock.",
+    receiverActor: "Nurse nadia",
+    receiverChip: "1 missed dose",
+    receiverTone: "status-err",
+    receiverHeadline: "Missed noon dose surfaced automatically",
+    records: [
+      { med: "Metformin 500 mg", meta: "08:00 · live #1", chip: "Given", tone: "status-ok" },
+      { med: "Metformin 500 mg", meta: "12:00 · ended 13:00", chip: "Missed", tone: "status-err" },
+    ],
+    receiverDetail: "Opening a chart also appends CHART_VIEWED to the history log.",
+    nextActor: "Next: Evening shift.",
+    nextDetail: "Metformin 20:00 opens at 19:00 Asia/Dhaka.",
+  },
+  {
+    time: "20:00",
+    senderActor: "20 concurrent requests",
+    senderChip: "1 saved · 19 blocked",
+    senderTone: "status-accent",
+    senderHeadline: "Partial unique index decides the race",
+    senderQuote: "1 × 201 Created · 19 × 409 Conflict (already recorded)",
+    senderDetail: "The unique index accepts one row; DoseService commits all 19 blocked rows.",
+    receiverActor: "Audit history",
+    receiverChip: "20 rows committed",
+    receiverTone: "status-ok",
+    receiverHeadline: "Every blocked attempt stays visible",
+    records: [
+      { med: "Metformin 500 mg", meta: "20:00 · live #10", chip: "201 Given", tone: "status-ok" },
+      { med: "19 duplicate attempts", meta: "karim · logged", chip: "409 Blocked", tone: "status-err" },
+    ],
+    receiverDetail: "Blocked doses return values instead of exceptions, preserving the audit log.",
+    nextActor: "Next: Caregiver note at 20:10.",
+    nextDetail: "Karim writes a shift note after Rahim spits out the evening tablet.",
+  },
+  {
+    time: "20:10",
+    senderActor: "Caregiver karim",
+    senderChip: "Note saved",
+    senderTone: "status-warn",
+    senderHeadline: "Note saved first, then checked offline",
+    senderQuote: "“Rahim spat out his Metformin. He also felt dizzy.”",
+    senderDetail: "Exact clauses are extracted offline without altering live record #10.",
+    receiverActor: "Nurse nadia",
+    receiverChip: "2 findings pending",
+    receiverTone: "status-err",
+    receiverHeadline: "Chart says given; note says refused",
+    records: [
+      { med: "Metformin 500 mg", meta: "20:00 · live #10", chip: "Mismatch", tone: "status-err" },
+      { med: "Warning sign quoted", meta: "“He also felt dizzy.”", chip: "Possible incident", tone: "status-warn" },
+    ],
+    receiverDetail: "Both sides see the exact quote alongside record #10 until Nurse Nadia decides.",
+    nextActor: "Next: Nurse nadia decides.",
+    nextDetail: "Approve to void #10 and write #11, or dismiss and log it.",
+  },
+  {
+    time: "20:18",
+    senderActor: "Nurse nadia",
+    senderChip: "Approved",
+    senderTone: "status-ok",
+    senderHeadline: "Old record voided; replacement linked",
+    senderQuote: "POST /api/findings/1/approve → voided #10, live #11 (replaces #10)",
+    senderDetail: "MedPass never edits or deletes a dose row; #11 links back to #10.",
+    receiverActor: "Append-only history",
+    receiverChip: "Immutable chain",
+    receiverTone: "status-ok",
+    receiverHeadline: "Full handover preserved in PostgreSQL",
+    records: [
+      { med: "Metformin 500 mg", meta: "20:00 · live #11", chip: "Refused", tone: "status-err" },
+      { med: "History trigger", meta: "Correction + approval", chip: "Append-only", tone: "status-ok" },
+    ],
+    receiverDetail: "A PostgreSQL trigger blocks UPDATE, DELETE, and TRUNCATE on history.",
+    nextActor: "Handover complete.",
+    nextDetail: "Scroll down to test races, time windows, note rules, and role checks.",
+  },
+];
 
-  let lastCollapsedWidth = 0;
+const STATUS_LABELS = {
+  GIVEN: "Given",
+  REFUSED: "Refused",
+  MISSED: "Missed",
+  DUE: "Due",
+  UPCOMING: "Upcoming",
+  HELD: "Held",
+  PENDING: "Pending",
+  APPROVED: "Approved",
+  DISMISSED: "Dismissed",
+  MISMATCH: "Mismatch",
+  MISSING_RECORD: "Missing record",
+  POSSIBLE_INCIDENT: "Possible incident",
+  NEEDS_REVIEW: "Needs review",
+};
 
-  function updateNavLayout() {
-    const wasWide = header.classList.contains("is-wide");
-    if (!wasWide && header.clientWidth <= lastCollapsedWidth) {
+function labelStatus(code) {
+  return STATUS_LABELS[code] || code;
+}
+
+function initOpeningHandover() {
+  const scrubber = document.getElementById("ho-scrubber");
+  const playBtn = document.getElementById("ho-play-btn");
+  const stopBtns = [...document.querySelectorAll(".filmstrip-stop[data-moment]")];
+  if (!scrubber || !playBtn) return;
+
+  const els = {
+    clock: document.getElementById("ho-clock"),
+    stepLabel: document.getElementById("ho-step-label"),
+    senderActor: document.getElementById("ho-sender-actor"),
+    senderChip: document.getElementById("ho-sender-chip"),
+    senderHeadline: document.getElementById("ho-sender-headline"),
+    senderQuote: document.getElementById("ho-sender-quote"),
+    senderDetail: document.getElementById("ho-sender-detail"),
+    receiverActor: document.getElementById("ho-receiver-actor"),
+    receiverChip: document.getElementById("ho-receiver-chip"),
+    receiverHeadline: document.getElementById("ho-receiver-headline"),
+    receiverRecords: document.getElementById("ho-receiver-records"),
+    receiverDetail: document.getElementById("ho-receiver-detail"),
+    nextActor: document.getElementById("ho-next-actor"),
+    nextDetail: document.getElementById("ho-next-detail"),
+  };
+
+  let current = 3; // Default paused at 20:10
+  let timer = null;
+
+  try {
+    const initial = new URLSearchParams(window.location.search).get("moment");
+    if (initial !== null) {
+      const parsed = Number(initial);
+      if (Number.isInteger(parsed) && parsed >= 0 && parsed < HANDOVER_MOMENTS.length) {
+        current = parsed;
+      }
+    }
+  } catch {
+    // ignore
+  }
+
+  function renderMoment(index, { syncUrl = false } = {}) {
+    current = Math.max(0, Math.min(HANDOVER_MOMENTS.length - 1, index));
+    const m = HANDOVER_MOMENTS[current];
+    scrubber.value = String(current);
+
+    els.clock.textContent = m.time;
+    els.stepLabel.textContent = `Moment ${current + 1} of ${HANDOVER_MOMENTS.length} · ${m.time}`;
+    els.senderActor.textContent = m.senderActor;
+    els.senderChip.textContent = m.senderChip;
+    els.senderChip.className = `status-chip ${m.senderTone}`;
+    els.senderHeadline.textContent = m.senderHeadline;
+    els.senderQuote.textContent = m.senderQuote;
+    els.senderDetail.textContent = m.senderDetail;
+
+    els.receiverActor.textContent = m.receiverActor;
+    els.receiverChip.textContent = m.receiverChip;
+    els.receiverChip.className = `status-chip ${m.receiverTone}`;
+    els.receiverHeadline.textContent = m.receiverHeadline;
+    els.receiverDetail.textContent = m.receiverDetail;
+
+    els.nextActor.textContent = m.nextActor;
+    els.nextDetail.textContent = m.nextDetail;
+
+    els.receiverRecords.replaceChildren(
+      ...m.records.map((rec) => {
+        const li = document.createElement("li");
+        li.className = `pane-record-row${rec.hl ? " is-highlighted" : ""}`;
+
+        const left = document.createElement("div");
+        const strong = document.createElement("strong");
+        strong.textContent = rec.med;
+        const meta = document.createElement("span");
+        meta.className = "pane-record-time";
+        meta.textContent = ` ${rec.meta}`;
+        left.append(strong, meta);
+
+        const chip = document.createElement("span");
+        chip.className = `status-chip ${rec.tone}`;
+        chip.textContent = rec.chip;
+
+        li.append(left, chip);
+        return li;
+      })
+    );
+
+    stopBtns.forEach((btn) => {
+      btn.setAttribute("aria-pressed", String(Number(btn.dataset.moment) === current));
+    });
+
+    if (syncUrl) {
+      syncUrlParam("moment", current);
+    }
+  }
+
+  function stopPlayback() {
+    if (timer) {
+      clearInterval(timer);
+      timer = null;
+    }
+    playBtn.textContent = "Play Shift Handover";
+  }
+
+  function startPlayback() {
+    if (timer) {
+      stopPlayback();
       return;
     }
-
-    const wasOpen = !wasWide && menu.matches(":popover-open");
-    header.classList.add("is-measuring");
-    menu.removeAttribute("popover");
-    header.classList.add("is-wide");
-
-    const fitsInline = inner.scrollWidth <= inner.clientWidth + 1;
-
-    if (fitsInline) {
-      header.classList.add("is-wide");
-      menu.removeAttribute("popover");
-      lastCollapsedWidth = 0;
-    } else {
-      header.classList.remove("is-wide");
-      menu.setAttribute("popover", "auto");
-      lastCollapsedWidth = header.clientWidth;
-      if (wasOpen && typeof menu.showPopover === "function") {
-        try {
-          menu.showPopover();
-        } catch {
-          // ignore if polyfill not loaded yet
-        }
-      }
+    if (current >= HANDOVER_MOMENTS.length - 1) {
+      renderMoment(0, { syncUrl: true });
     }
-
-    requestAnimationFrame(() => {
-      header.classList.remove("is-measuring");
-    });
+    playBtn.textContent = "Pause Handover";
+    const intervalMs = matchMedia("(prefers-reduced-motion: reduce)").matches ? 3200 : 2400;
+    timer = setInterval(() => {
+      if (current >= HANDOVER_MOMENTS.length - 1) {
+        stopPlayback();
+        announce("Shift handover playback reached 20:18.");
+        return;
+      }
+      renderMoment(current + 1, { syncUrl: true });
+    }, intervalMs);
   }
 
-  const menuBtn = document.getElementById("menu-button");
-  if (menuBtn) {
-    menu.addEventListener("toggle", (e) => {
-      menuBtn.setAttribute("aria-expanded", String(e.newState === "open"));
-    });
-  }
+  playBtn.addEventListener("click", startPlayback);
 
-  // Close mobile popover when clicking an anchor link
-  menu.addEventListener("click", (e) => {
-    const link = e.target.closest("a");
-    if (link && !header.classList.contains("is-wide") && typeof menu.hidePopover === "function") {
-      try {
-        menu.hidePopover();
-      } catch {
-        // ignore
-      }
-    }
+  scrubber.addEventListener("input", () => {
+    stopPlayback();
+    renderMoment(Number(scrubber.value), { syncUrl: true });
   });
 
-  const ro = new ResizeObserver(() => updateNavLayout());
-  ro.observe(header);
-  ro.observe(menu);
-  if (document.fonts && document.fonts.ready) {
-    document.fonts.ready.then(updateNavLayout);
-  }
-  updateNavLayout();
+  stopBtns.forEach((btn) => {
+    btn.addEventListener("click", () => {
+      stopPlayback();
+      renderMoment(Number(btn.dataset.moment), { syncUrl: true });
+      announce(`Showing shift handover at ${HANDOVER_MOMENTS[current].time} Asia/Dhaka.`);
+    });
+  });
 
-  // Scrollspy for active section indication
-  const navLinks = [...menu.querySelectorAll('a[href^="#"]')];
-  const sections = navLinks
-    .map((a) => document.querySelector(a.getAttribute("href")))
-    .filter(Boolean);
-
-  if (sections.length) {
-    const spy = new IntersectionObserver(
-      (entries) => {
-        const visible = entries
-          .filter((entry) => entry.isIntersecting)
-          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
-        if (!visible) return;
-        const id = `#${visible.target.id}`;
-        for (const link of navLinks) {
-          if (link.getAttribute("href") === id) {
-            link.setAttribute("aria-current", "location");
-          } else {
-            link.removeAttribute("aria-current");
-          }
-        }
-      },
-      { rootMargin: "-20% 0px -65% 0px", threshold: [0.1, 0.4] }
-    );
-    sections.forEach((sec) => spy.observe(sec));
-  }
+  renderMoment(current);
 }
 
 /* ==========================================================================
-   3. Scroll Reveal Fallback (only if native scroll-driven animation absent)
-   ========================================================================== */
-function initScrollRevealFallback() {
-  const supportsViewTimeline = CSS.supports("(animation-timeline: view()) and (animation-range: entry)");
-  const prefersMotion = matchMedia("(prefers-reduced-motion: no-preference)").matches;
-  if (supportsViewTimeline || !prefersMotion) return;
-
-  const targets = [...document.querySelectorAll(".reveal")];
-  const observer = new IntersectionObserver(
-    (entries) => {
-      for (const entry of entries) {
-        if (entry.isIntersecting) {
-          entry.target.classList.add("reveal-fallback-visible");
-          entry.target.classList.remove("reveal-fallback-hidden");
-          observer.unobserve(entry.target);
-        }
-      }
-    },
-    { threshold: 0.08 }
-  );
-
-  for (const el of targets) {
-    el.classList.add("reveal-fallback-hidden");
-    observer.observe(el);
-  }
-}
-
-/* ==========================================================================
-   4. Accessible Workbench Tabs (Selection Follows Focus + beforematch)
-   ========================================================================== */
-function initTabs() {
-  const tablist = document.getElementById("sim-tablist");
-  if (!tablist) return;
-
-  const tabs = [...tablist.querySelectorAll('[role="tab"]')];
-  const panels = tabs.map((t) => document.getElementById(t.dataset.panel)).filter(Boolean);
-
-  function selectTab(targetTab, { moveFocus = false } = {}) {
-    for (let i = 0; i < tabs.length; i++) {
-      const tab = tabs[i];
-      const panel = panels[i];
-      const isSelected = tab === targetTab;
-      tab.setAttribute("aria-selected", String(isSelected));
-      tab.tabIndex = isSelected ? 0 : -1;
-      tab.toggleAttribute("focusgroupstart", isSelected);
-      if (panel) {
-        if (isSelected) {
-          panel.removeAttribute("hidden");
-        } else {
-          panel.hidden = "until-found";
-        }
-      }
-    }
-    targetTab.scrollIntoView({ block: "nearest", inline: "nearest" });
-    if (moveFocus) targetTab.focus();
-  }
-
-  tablist.addEventListener("click", (e) => {
-    const tab = e.target.closest('[role="tab"]');
-    if (tab) selectTab(tab);
-  });
-
-  tablist.addEventListener("keydown", (e) => {
-    const current = e.target.closest('[role="tab"]');
-    if (!current) return;
-    const index = tabs.indexOf(current);
-    let next = -1;
-    if (e.key === "ArrowRight") next = (index + 1) % tabs.length;
-    else if (e.key === "ArrowLeft") next = (index - 1 + tabs.length) % tabs.length;
-    else if (e.key === "Home") next = 0;
-    else if (e.key === "End") next = tabs.length - 1;
-    else return;
-
-    e.preventDefault();
-    selectTab(tabs[next], { moveFocus: true });
-  });
-
-  // Sync tab selection if browser find-in-page matches inside a hidden=until-found panel
-  panels.forEach((panel, i) => {
-    panel.addEventListener("beforematch", () => {
-      selectTab(tabs[i]);
-    });
-  });
-}
-
-/* ==========================================================================
-   5. Shared Simulated Append-Only History Log
+   2. Shared Simulated Append-Only History Log
    ========================================================================== */
 const historyEntries = [];
 const historyFeed = document.getElementById("history-feed");
@@ -245,7 +333,11 @@ function renderHistory() {
       a.textContent = entry.action;
       if (entry.action.includes("BLOCKED") || entry.action.includes("DENIED")) {
         a.className = "history-action-err";
-      } else if (entry.action.includes("CORRECTED") || entry.action.includes("APPROVED") || entry.action.includes("GIVEN")) {
+      } else if (
+        entry.action.includes("CORRECTED") ||
+        entry.action.includes("APPROVED") ||
+        entry.action.includes("GIVEN")
+      ) {
         a.className = "history-action-ok";
       } else {
         a.className = "history-action-warn";
@@ -262,7 +354,7 @@ function renderHistory() {
 }
 
 /* ==========================================================================
-   6. Simulation 1: 20-Request Double-Dose Race
+   3. Simulation 1: 20-Request Double-Dose Race
    ========================================================================== */
 function initRaceSimulator() {
   const grid = document.getElementById("race-grid");
@@ -276,7 +368,7 @@ function initRaceSimulator() {
   const btnPrn = document.getElementById("race-mode-prn");
   if (!grid || !terminal || !fireBtn) return;
 
-  let mode = "scheduled"; // 'scheduled' | 'prn'
+  let mode = "scheduled";
   let running = false;
   let raceTimerIds = [];
 
@@ -291,17 +383,21 @@ function initRaceSimulator() {
     fireBtn.disabled = false;
     countOk.textContent = "201 Created: 0";
     countErr.textContent = "409 Conflict: 0";
-    guardLabel.textContent =
+    guardLabel.innerHTML =
       mode === "scheduled"
-        ? "Guard: partial unique index one_live_record_per_scheduled_dose"
-        : "Guard: SELECT … FOR UPDATE row lock + 6-hour minimum gap";
+        ? 'Guard: partial unique index <code translate="no">one_live_record_per_scheduled_dose</code>'
+        : 'Guard: <code translate="no">SELECT … FOR UPDATE</code> row lock + 6-hour minimum gap';
 
     grid.replaceChildren(
       ...Array.from({ length: 20 }, (_, i) => {
         const div = document.createElement("div");
         div.className = "race-slot";
         div.dataset.index = String(i);
-        div.innerHTML = `<span>Req #${String(i + 1).padStart(2, "0")}</span><span>READY</span>`;
+        const idSpan = document.createElement("span");
+        idSpan.textContent = `Req #${String(i + 1).padStart(2, "0")}`;
+        const stSpan = document.createElement("span");
+        stSpan.textContent = "Ready";
+        div.append(idSpan, stSpan);
         return div;
       })
     );
@@ -317,7 +413,7 @@ function initRaceSimulator() {
       `  curl -u karim:demo -X POST /api/orders/${mode === "scheduled" ? "1" : "2"}/doses \\\n` +
       `    -d '${payload}' &amp;\n` +
       `done\n` +
-      `<span class="t-dim"># Click "Fire 20 concurrent requests" to run the race.</span>`;
+      `<span class="t-dim"># Press “Fire 20 Concurrent Requests” to run the race.</span>`;
   }
 
   function fireRace() {
@@ -334,12 +430,12 @@ function initRaceSimulator() {
       mode === "scheduled"
         ? "This dose already has a record"
         : "Too soon: next dose allowed from 02:00";
-    const medLabel = mode === "scheduled" ? "Metformin 500 mg, due 20:00" : "Paracetamol 500 mg (as-needed)";
+    const medLabel =
+      mode === "scheduled" ? "Metformin 500 mg, due 20:00" : "Paracetamol 500 mg (as-needed)";
 
     let ok = 0;
     let err = 0;
 
-    // Shuffle arrival order while guaranteeing the winner arrives first
     const order = Array.from({ length: 20 }, (_, i) => i).filter((i) => i !== winnerIndex);
     for (let i = order.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
@@ -349,22 +445,22 @@ function initRaceSimulator() {
 
     slots.forEach((slot) => {
       slot.classList.add("is-racing");
-      slot.lastElementChild.textContent = "SENT";
+      slot.lastElementChild.textContent = "Sent";
     });
 
     arrivalOrder.forEach((slotIdx, step) => {
-      const delay = reducedMotion ? 0 : 70 + step * 28;
+      const delay = reducedMotion ? 0 : 60 + step * 24;
       const tid = setTimeout(() => {
         const slot = slots[slotIdx];
         slot.classList.remove("is-racing");
         if (slotIdx === winnerIndex) {
           ok += 1;
           slot.classList.add("is-won");
-          slot.lastElementChild.textContent = "201 OK";
+          slot.lastElementChild.textContent = "201 Saved";
         } else {
           err += 1;
           slot.classList.add("is-blocked");
-          slot.lastElementChild.textContent = "409 BLK";
+          slot.lastElementChild.textContent = "409 Blocked";
         }
         countOk.textContent = `201 Created: ${ok}`;
         countErr.textContent = `409 Conflict: ${err}`;
@@ -373,7 +469,7 @@ function initRaceSimulator() {
           running = false;
           fireBtn.disabled = false;
           terminal.innerHTML =
-            `<span class="t-dim"># Simulated result (matches CI assertion on real PostgreSQL)</span>\n` +
+            `<span class="t-dim"># Simulated result (matches CI assertion on PostgreSQL)</span>\n` +
             `<span class="t-ok">   1 201 Created</span>   (Req #${String(winnerIndex + 1).padStart(2, "0")} committed)\n` +
             `<span class="t-err">  19 409 Conflict (blocked: ${reasonCode})</span>\n\n` +
             `<span class="t-dim"># History entries written in the same transactions:</span>\n` +
@@ -382,7 +478,7 @@ function initRaceSimulator() {
 
           addHistory("20:00", "karim", "DOSE_GIVEN", `${medLabel} (winner: Req #${winnerIndex + 1})`);
           addHistory("20:00", "karim", "DOSE_BLOCKED", `${medLabel}: ${reasonMsg} (x19 concurrent attempts)`);
-          announce(`Race simulation complete: 1 request returned 201 Created and 19 returned 409 Conflict (${reasonCode}).`);
+          announce(`Race simulation finished: 1 request returned 201 Created and 19 returned 409 Conflict (${reasonCode}).`);
         }
       }, delay);
       raceTimerIds.push(tid);
@@ -410,7 +506,7 @@ function initRaceSimulator() {
 }
 
 /* ==========================================================================
-   7. Simulation 2: Day Chart & Time Window Simulator
+   4. Simulation 2: Day Chart & Time Window Simulator
    ========================================================================== */
 function initDayChartSimulator() {
   const slider = document.getElementById("chart-clock-slider");
@@ -446,8 +542,6 @@ function initDayChartSimulator() {
     nextRecordId = 10;
     nowMinutes = parseTimeToMinutes("20:10");
     slider.value = String(nowMinutes);
-    // Initial state mirrors DoseRulesTest.theChartShowsWhatWasGivenMissedDueAndUpcoming
-    // + DoseRulesTest.asNeededDoseIsAllowedAgainExactlyWhenTheGapHasPassed
     records = [
       {
         id: 1,
@@ -487,11 +581,11 @@ function initDayChartSimulator() {
     feedback.textContent = text;
   }
 
-  function statusBadgeClass(status) {
-    if (status === "GIVEN") return "badge-ok";
-    if (status === "REFUSED" || status === "MISSED") return "badge-err";
-    if (status === "DUE") return "badge-warn";
-    return "badge-neutral";
+  function statusChipClass(status) {
+    if (status === "GIVEN") return "status-ok";
+    if (status === "REFUSED" || status === "MISSED") return "status-err";
+    if (status === "DUE") return "status-warn";
+    return "";
   }
 
   function renderChart() {
@@ -511,9 +605,9 @@ function initDayChartSimulator() {
         t.className = "slot-time tabular";
         t.textContent = slot.dueTime;
 
-        const badge = document.createElement("span");
-        badge.className = `badge ${statusBadgeClass(slot.status)}`;
-        badge.textContent = slot.status;
+        const chip = document.createElement("span");
+        chip.className = `status-chip ${statusChipClass(slot.status)}`.trim();
+        chip.textContent = labelStatus(slot.status);
 
         const info = document.createElement("div");
         info.className = "slot-info";
@@ -533,7 +627,7 @@ function initDayChartSimulator() {
           sub.textContent = `Window: opens ${openAt}, missed after ${missAfter}`;
         }
         info.append(med, sub);
-        main.append(t, badge, info);
+        main.append(t, chip, info);
 
         const actions = document.createElement("div");
         actions.className = "slot-actions";
@@ -542,14 +636,14 @@ function initDayChartSimulator() {
           const btnGive = document.createElement("button");
           btnGive.type = "button";
           btnGive.className = "btn btn-primary btn-sm";
-          btnGive.textContent = "Record GIVEN";
+          btnGive.textContent = "Record Given";
           btnGive.setAttribute("aria-label", `Record Metformin ${slot.dueTime} as given`);
           btnGive.addEventListener("click", () => attemptScheduled(slot.dueTime, "GIVEN"));
 
           const btnRefuse = document.createElement("button");
           btnRefuse.type = "button";
-          btnRefuse.className = "btn btn-secondary btn-sm";
-          btnRefuse.textContent = "Refused";
+          btnRefuse.className = "btn btn-sm";
+          btnRefuse.textContent = "Record Refused";
           btnRefuse.setAttribute("aria-label", `Record Metformin ${slot.dueTime} as refused`);
           btnRefuse.addEventListener("click", () => attemptScheduled(slot.dueTime, "REFUSED"));
 
@@ -557,17 +651,20 @@ function initDayChartSimulator() {
         } else {
           const btnDup = document.createElement("button");
           btnDup.type = "button";
-          btnDup.className = "btn btn-secondary btn-sm";
-          btnDup.textContent = "Try double dose";
+          btnDup.className = "btn btn-sm";
+          btnDup.textContent = "Try Double Dose";
           btnDup.setAttribute("aria-label", `Attempt duplicate Metformin ${slot.dueTime}`);
           btnDup.addEventListener("click", () => attemptScheduled(slot.dueTime, "GIVEN"));
 
           const nextOutcome = slot.record.outcome === "GIVEN" ? "REFUSED" : "GIVEN";
           const btnCorrect = document.createElement("button");
           btnCorrect.type = "button";
-          btnCorrect.className = "btn btn-secondary btn-sm";
-          btnCorrect.textContent = `Nurse void → ${nextOutcome}`;
-          btnCorrect.setAttribute("aria-label", `Nurse Nadia voids record ${slot.record.id} and replaces with ${nextOutcome}`);
+          btnCorrect.className = "btn btn-sm";
+          btnCorrect.textContent = `Void → ${labelStatus(nextOutcome)}`;
+          btnCorrect.setAttribute(
+            "aria-label",
+            `Nurse Nadia voids record ${slot.record.id} and replaces with ${nextOutcome}`
+          );
           btnCorrect.addEventListener("click", () => correctRecord(slot.record, nextOutcome));
 
           actions.append(btnDup, btnCorrect);
@@ -578,7 +675,6 @@ function initDayChartSimulator() {
       })
     );
 
-    // As-needed summary
     const prnGiven = records
       .filter((r) => !r.voidedAt && r.orderId === prnOrder.id && r.outcome === "GIVEN")
       .sort((a, b) => b.happenedMin - a.happenedMin);
@@ -599,7 +695,7 @@ function initDayChartSimulator() {
     const timeStr = formatMinutes(nowMinutes);
     const result = evaluateScheduledDose(scheduledOrder, dueTime, outcome, nowMinutes, records);
     if (result.ok) {
-      const newRec = {
+      records.push({
         id: nextRecordId++,
         orderId: scheduledOrder.id,
         dueTime,
@@ -609,13 +705,12 @@ function initDayChartSimulator() {
         replacesId: null,
         voidedAt: null,
         voidReason: null,
-      };
-      records.push(newRec);
+      });
       setFeedback("ok", `201 Created — ${result.message} at ${timeStr} Asia/Dhaka.`);
       addHistory(timeStr, "karim", `DOSE_${outcome}`, `Metformin 500 mg, due ${dueTime}`);
       announce(`201 Created: Metformin ${dueTime} recorded as ${outcome}.`);
     } else {
-      setFeedback("err", `${result.httpStatus} Conflict (${result.reason}) — ${result.message}`);
+      setFeedback("err", `${result.httpStatus} Conflict (${result.reason}) — ${result.message}.`);
       addHistory(timeStr, "karim", "DOSE_BLOCKED", `Metformin 500 mg, due ${dueTime}: ${result.message}`);
       announce(`409 Conflict: ${result.message}`);
     }
@@ -624,9 +719,8 @@ function initDayChartSimulator() {
 
   function correctRecord(oldRec, newOutcome) {
     const timeStr = formatMinutes(nowMinutes);
-    const reason = "Corrected after nurse review";
     oldRec.voidedAt = timeStr;
-    oldRec.voidReason = reason;
+    oldRec.voidReason = "Corrected after nurse review";
     const replacement = {
       id: nextRecordId++,
       orderId: oldRec.orderId,
@@ -647,7 +741,7 @@ function initDayChartSimulator() {
       timeStr,
       "nadia",
       "DOSE_CORRECTED",
-      `Metformin ${oldRec.dueTime}: ${oldRec.outcome} -> ${newOutcome} (voided #${oldRec.id}, new #${replacement.id})`
+      `Metformin ${oldRec.dueTime}: ${oldRec.outcome} → ${newOutcome} (voided #${oldRec.id}, new #${replacement.id})`
     );
     announce(`Nurse Nadia corrected record ${oldRec.id} from ${oldRec.outcome} to ${newOutcome}.`);
     renderChart();
@@ -672,7 +766,7 @@ function initDayChartSimulator() {
       addHistory(timeStr, "karim", "DOSE_GIVEN", `Paracetamol 500 mg (as-needed) at ${timeStr}`);
       announce("201 Created: Paracetamol as-needed dose recorded.");
     } else {
-      setFeedback("err", `${result.httpStatus} Conflict (${result.reason}) — ${result.message}`);
+      setFeedback("err", `${result.httpStatus} Conflict (${result.reason}) — ${result.message}.`);
       addHistory(timeStr, "karim", "DOSE_BLOCKED", `Paracetamol 500 mg: ${result.message}`);
       announce(`409 Conflict: ${result.message}`);
     }
@@ -684,7 +778,7 @@ function initDayChartSimulator() {
     renderChart();
   });
 
-  document.querySelectorAll("#panel-chart .preset-btn[data-time]").forEach((btn) => {
+  document.querySelectorAll("#chart .preset-btn[data-time]").forEach((btn) => {
     btn.addEventListener("click", () => {
       nowMinutes = parseTimeToMinutes(btn.dataset.time);
       slider.value = String(nowMinutes);
@@ -698,7 +792,7 @@ function initDayChartSimulator() {
 }
 
 /* ==========================================================================
-   8. Simulation 3: Note Reader, Mismatch Checker & Nurse Approval
+   5. Simulation 3: Note Reader, Mismatch Checker & Nurse Approval
    ========================================================================== */
 function initNoteCheckerSimulator() {
   const chartPills = document.getElementById("note-chart-pills");
@@ -738,16 +832,28 @@ function initNoteCheckerSimulator() {
       ...chart.map((slot) => {
         const div = document.createElement("div");
         div.className = "chart-mini-item";
-        const badgeCls =
+
+        const left = document.createElement("div");
+        const med = document.createElement("strong");
+        med.textContent = `${slot.medicine} ${slot.dose}`;
+        const time = document.createElement("span");
+        time.className = "slot-sub";
+        time.textContent = slot.record?.replacesId
+          ? ` · ${slot.dueTime} · replaced #${slot.record.replacesId}`
+          : ` · ${slot.dueTime} · live #${slot.record ? slot.record.id : "—"}`;
+        left.append(med, time);
+
+        const chip = document.createElement("span");
+        const cls =
           slot.status === "GIVEN"
-            ? "badge-ok"
+            ? "status-ok"
             : slot.status === "REFUSED" || slot.status === "MISSED"
-              ? "badge-err"
-              : "badge-warn";
-        div.innerHTML =
-          `<strong>${slot.medicine}</strong> <span>${slot.dueTime}</span> ` +
-          `<span class="badge ${badgeCls}">${slot.status}</span>` +
-          (slot.record?.replacesId ? `<span class="slot-sub">(replaced #${slot.record.replacesId})</span>` : "");
+              ? "status-err"
+              : "status-warn";
+        chip.className = `status-chip ${cls}`;
+        chip.textContent = labelStatus(slot.status);
+
+        div.append(left, chip);
         return div;
       })
     );
@@ -758,8 +864,12 @@ function initNoteCheckerSimulator() {
     pendingCount.textContent = `${openCount} pending`;
 
     if (findings.length === 0) {
-      findingsList.innerHTML =
-        `<div class="sim-feedback is-ok">No findings — either the note agrees with today’s chart or no dose event was matched by the offline word rules.</div>`;
+      findingsList.replaceChildren();
+      const empty = document.createElement("div");
+      empty.className = "sim-feedback is-ok";
+      empty.textContent =
+        "No findings — either the note agrees with today’s chart or no dose event was matched by the offline word rules.";
+      findingsList.append(empty);
       return;
     }
 
@@ -768,27 +878,36 @@ function initNoteCheckerSimulator() {
         const card = document.createElement("article");
         card.className = `finding-card${f.status !== "PENDING" ? " is-closed" : ""}`;
 
-        const kindBadgeCls =
+        const kindCls =
           f.kind === "MISMATCH" || f.kind === "POSSIBLE_INCIDENT"
-            ? "badge-err"
+            ? "status-err"
             : f.kind === "MISSING_RECORD"
-              ? "badge-warn"
-              : "badge-info";
+              ? "status-warn"
+              : "status-accent";
+
+        const statusCls =
+          f.status === "APPROVED"
+            ? "status-ok"
+            : f.status === "DISMISSED"
+              ? ""
+              : "status-warn";
 
         const head = document.createElement("div");
-        head.className = "race-summary-row";
-        head.style.paddingBlockEnd = "0.45rem";
-        head.innerHTML =
-          `<span class="badge ${kindBadgeCls}">${f.kind}</span>` +
-          `<span class="badge ${f.status === "APPROVED" ? "badge-ok" : f.status === "DISMISSED" ? "badge-neutral" : "badge-warn"}">${f.status}</span>`;
+        head.className = "note-subhead";
+        const kindChip = document.createElement("span");
+        kindChip.className = `status-chip ${kindCls}`;
+        kindChip.textContent = labelStatus(f.kind);
+        const statusChip = document.createElement("span");
+        statusChip.className = `status-chip ${statusCls}`.trim();
+        statusChip.textContent = labelStatus(f.status);
+        head.append(kindChip, statusChip);
 
         const quote = document.createElement("blockquote");
         quote.className = "finding-quote";
-        quote.style.margin = "0";
         quote.textContent = `“${f.evidence}”`;
 
         const msg = document.createElement("p");
-        msg.style.fontSize = "0.9rem";
+        msg.className = "finding-msg";
         msg.textContent = f.message;
 
         card.append(head, quote, msg);
@@ -799,16 +918,16 @@ function initNoteCheckerSimulator() {
 
           const btnApprove = document.createElement("button");
           btnApprove.type = "button";
-          btnApprove.className = "btn btn-accent btn-sm";
+          btnApprove.className = "btn btn-primary btn-sm";
           btnApprove.textContent =
             f.kind === "MISMATCH"
-              ? `Nurse Nadia: Approve (change to ${f.outcome})`
-              : "Nurse Nadia: Approve (acknowledge)";
+              ? `Approve as Nurse (${f.outcome})`
+              : "Approve & Acknowledge";
           btnApprove.addEventListener("click", () => decideFinding(f, "APPROVED"));
 
           const btnDismiss = document.createElement("button");
           btnDismiss.type = "button";
-          btnDismiss.className = "btn btn-secondary btn-sm";
+          btnDismiss.className = "btn btn-sm";
           btnDismiss.textContent = "Dismiss";
           btnDismiss.addEventListener("click", () => decideFinding(f, "DISMISSED"));
 
@@ -826,8 +945,8 @@ function initNoteCheckerSimulator() {
     if (decision === "APPROVED" && finding.kind === "MISMATCH" && finding.doseId != null) {
       const oldRec = liveRecords.find((r) => !r.voidedAt && r.id === finding.doseId);
       if (oldRec) {
-        oldRec.voidedAt = "20:16";
-        const newRec = {
+        oldRec.voidedAt = "20:18";
+        const replacement = {
           id: nextRecId++,
           orderId: oldRec.orderId,
           dueTime: oldRec.dueTime,
@@ -836,43 +955,45 @@ function initNoteCheckerSimulator() {
           replacesId: oldRec.id,
           voidedAt: null,
         };
-        liveRecords.push(newRec);
+        liveRecords.push(replacement);
         addHistory(
-          "20:16",
+          "20:18",
           "nadia",
           "DOSE_CORRECTED",
-          `Metformin/chart: ${oldRec.outcome} -> ${finding.outcome}, because: "${finding.evidence}"`
+          `Voided #${oldRec.id} (${oldRec.outcome}) → #${replacement.id} (${finding.outcome})`
         );
       }
     }
-    addHistory("20:16", "nadia", `FINDING_${decision}`, finding.message);
+    addHistory("20:18", "nadia", `FINDING_${decision}`, finding.message);
+    announce(`Finding ${decision.toLowerCase()} by Nurse Nadia.`);
     renderNoteChart();
     renderFindings();
-    announce(`Finding ${decision.toLowerCase()} by Nurse Nadia.`);
   }
 
   function runCheck(logToHistory = true) {
-    const text = noteInput.value.trim();
-    if (!text) return;
+    const noteText = noteInput.value.trim();
+    if (!noteText) {
+      readerJson.textContent = "// Enter a caregiver note above to run RuleNoteReader.";
+      findings = [];
+      renderNoteChart();
+      renderFindings();
+      return;
+    }
 
-    const medicines = orders.map((o) => o.medicine);
-    const reading = readNoteWithRules(text, medicines);
+    const reading = readNoteWithRules(noteText, orders.map((o) => o.medicine));
+    readerJson.textContent = JSON.stringify(reading, null, 2);
+
     const chart = buildDayChart(orders, liveRecords, parseTimeToMinutes("20:15"));
-    const rawFindings = checkNoteAgainstChart(text, reading, chart, [], liveRecords);
-
-    findings = rawFindings.map((f) => ({
-      ...f,
+    const checked = checkNoteAgainstChart(noteText, reading, chart, [], liveRecords);
+    findings = checked.map((item) => ({
+      ...item,
       id: nextFindingId++,
       status: "PENDING",
     }));
 
-    readerJson.textContent =
-      `// RuleNoteReader.read() output (offline word rules)\n` +
-      JSON.stringify(reading, null, 2);
-
     if (logToHistory) {
-      addHistory("20:15", "karim", "NOTE_ADDED", `"${text.slice(0, 72)}${text.length > 72 ? "…" : ""}" (${findings.length} finding${findings.length === 1 ? "" : "s"})`);
-      announce(`Note checked: ${findings.length} finding${findings.length === 1 ? "" : "s"} created.`);
+      addHistory("20:15", "karim", "NOTE_ADDED", `“${noteText}” → ${findings.length} finding(s)`);
+      announce(`Note checked: ${findings.length} finding${findings.length === 1 ? "" : "s"} queued for Nurse Nadia.`);
     }
 
     renderNoteChart();
@@ -882,7 +1003,7 @@ function initNoteCheckerSimulator() {
   submitBtn.addEventListener("click", () => runCheck(true));
   resetBtn.addEventListener("click", resetNoteSim);
 
-  document.querySelectorAll("#panel-notes .preset-btn[data-note]").forEach((btn) => {
+  document.querySelectorAll("#notes .preset-btn[data-note]").forEach((btn) => {
     btn.addEventListener("click", () => {
       noteInput.value = btn.dataset.note;
       runCheck(true);
@@ -893,101 +1014,116 @@ function initNoteCheckerSimulator() {
 }
 
 /* ==========================================================================
-   9. Simulation 4: Access Control & Append-Only Trigger
+   6. Simulation 4: Role-Scoped Access & Append-Only Trigger
    ========================================================================== */
 function initAccessSimulator() {
-  const userBtns = [...document.querySelectorAll("#panel-access .seg-btn[data-user]")];
-  const endpointBtns = [...document.querySelectorAll("#panel-access .endpoint-btn[data-endpoint]")];
-  const reqLabel = document.getElementById("access-request-label");
+  const userBtns = [...document.querySelectorAll("#access .seg-btn[data-user]")];
+  const endpointBtns = [...document.querySelectorAll("#access .endpoint-btn[data-endpoint]")];
+  const requestLabel = document.getElementById("access-request-label");
   const statusBadge = document.getElementById("access-status-badge");
   const responseOut = document.getElementById("access-response-out");
   const tamperBtn = document.getElementById("tamper-history-btn");
   const tamperFeedback = document.getElementById("tamper-feedback");
-  if (!userBtns.length || !responseOut) return;
+  if (!requestLabel || !responseOut) return;
 
-  let activeUser = "nadia";
-  let activeEndpoint = "list-people";
+  let currentUser = "nadia";
+  let currentEndpoint = "list-people";
 
-  function runAccessCheck(logAudit = false) {
-    const res = simulateApiAccess(activeUser, activeEndpoint);
-    const userInfo = DEMO_USERS[activeUser];
-    reqLabel.textContent = `Simulated HTTP response as ${userInfo.username} (${userInfo.role})`;
+  function runAccess(logHistory = false) {
+    const res = simulateApiAccess(currentUser, currentEndpoint);
+    const user = DEMO_USERS[currentUser];
+    requestLabel.textContent = `Simulated HTTP response as ${user.username} (${user.role})`;
     statusBadge.textContent = res.label;
-    statusBadge.className = `badge ${res.status === 200 ? "badge-ok" : "badge-err"}`;
+    statusBadge.className = `status-chip ${res.status === 200 ? "status-ok" : "status-err"}`;
     responseOut.textContent = JSON.stringify(res.body, null, 2);
 
-    if (logAudit && res.auditAction) {
-      addHistory("20:20", activeUser, res.auditAction, res.auditDetail);
-    } else if (logAudit && res.status === 403) {
-      addHistory("20:20", activeUser, "ACCESS_DENIED", `403 on ${activeEndpoint}`);
+    if (logHistory) {
+      if (res.auditAction) {
+        addHistory("20:20", currentUser, res.auditAction, res.auditDetail);
+      } else if (res.status === 403) {
+        addHistory("20:20", currentUser, "ACCESS_DENIED", `${currentEndpoint} → 403 Forbidden`);
+      }
     }
   }
 
   userBtns.forEach((btn) => {
     btn.addEventListener("click", () => {
-      activeUser = btn.dataset.user;
+      currentUser = btn.dataset.user;
       userBtns.forEach((b) => b.setAttribute("aria-pressed", String(b === btn)));
-      runAccessCheck(true);
-      announce(`Switched simulated user to ${activeUser}.`);
+      runAccess(true);
+      announce(`Switched simulated account to ${currentUser}.`);
     });
   });
 
   endpointBtns.forEach((btn) => {
     btn.addEventListener("click", () => {
-      activeEndpoint = btn.dataset.endpoint;
+      currentEndpoint = btn.dataset.endpoint;
       endpointBtns.forEach((b) => {
         if (b === btn) b.setAttribute("aria-current", "true");
         else b.removeAttribute("aria-current");
       });
-      runAccessCheck(true);
+      runAccess(true);
     });
   });
 
-  tamperBtn.addEventListener("click", () => {
-    tamperFeedback.hidden = false;
-    tamperFeedback.className = "sim-feedback is-err";
-    tamperFeedback.textContent =
-      "PostgreSQL ERROR: history is append-only (blocked by BEFORE UPDATE OR DELETE OR TRUNCATE trigger history_is_append_only in V1__core.sql).";
-    announce("PostgreSQL blocked the delete attempt: history is append-only.");
-  });
+  if (tamperBtn && tamperFeedback) {
+    tamperBtn.addEventListener("click", () => {
+      tamperFeedback.hidden = false;
+      tamperFeedback.className = "sim-feedback is-err";
+      tamperFeedback.textContent =
+        "PostgreSQL ERROR: history is append-only (blocked by trigger history_is_append_only in V1__core.sql).";
+      addHistory("20:21", currentUser, "DELETE_BLOCKED", "PostgreSQL trigger refused DELETE FROM history");
+      announce("PostgreSQL trigger blocked DELETE FROM history.");
+    });
+  }
 
-  runAccessCheck(false);
+  runAccess(false);
 }
 
 /* ==========================================================================
-   10. Copy-to-Clipboard Buttons
+   7. Copy Buttons & Environment Variables Disclosure
    ========================================================================== */
 function initCopyButtons() {
   document.querySelectorAll(".copy-btn[data-copy-target]").forEach((btn) => {
     btn.addEventListener("click", async () => {
       const target = document.getElementById(btn.dataset.copyTarget);
       if (!target) return;
+      const original = btn.textContent;
       try {
         await navigator.clipboard.writeText(target.textContent);
-        const orig = btn.textContent;
         btn.textContent = "Copied";
         announce("Code copied to clipboard.");
-        setTimeout(() => {
-          btn.textContent = orig;
-        }, 1600);
       } catch {
         btn.textContent = "Copy failed";
       }
+      setTimeout(() => {
+        btn.textContent = original;
+      }, 1800);
     });
   });
 }
 
+function initEnvDisclosure() {
+  const toggle = document.getElementById("env-toggle-btn");
+  const panel = document.getElementById("env-config-panel");
+  if (!toggle || !panel) return;
+
+  toggle.addEventListener("click", () => {
+    const expanded = toggle.getAttribute("aria-expanded") === "true";
+    toggle.setAttribute("aria-expanded", String(!expanded));
+    toggle.textContent = expanded ? "Show Environment Variables" : "Hide Environment Variables";
+    panel.hidden = expanded;
+  });
+}
+
 /* ==========================================================================
-   Boot
+   8. Boot
    ========================================================================== */
-initAdaptiveNavbar();
-initScrollRevealFallback();
-initTabs();
+addHistory("20:00", "karim", "DOSE_GIVEN", "Metformin 500 mg, due 20:00 (initial simulation state)");
+initOpeningHandover();
 initRaceSimulator();
 initDayChartSimulator();
 initNoteCheckerSimulator();
 initAccessSimulator();
 initCopyButtons();
-
-// Seed the simulated history drawer with a clean initial line
-addHistory("20:00", "nadia", "ORDER_ADDED", "Metformin 500 mg for Rahim Uddin (made-up demo)");
+initEnvDisclosure();
